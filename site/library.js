@@ -157,12 +157,16 @@ async function downloadOne(address,signal) {
   return checkPDF(new Blob(parts,{type:'application/pdf'}));
 }
 
-export async function fetchPublicPDF(paper) {
+export async function fetchPublicPDFRecord(paper,timeout=9000) {
   for (const candidate of candidates(paper)) {
-    try{
-      const file=await downloadOne(candidate,AbortSignal.timeout(9000));
-      if (file) return file;
-    }catch { /* Some publisher servers require the user's browser to open the PDF directly. */ }
+    try {
+      const blob=await downloadOne(candidate,AbortSignal.timeout(timeout));
+      if (blob) return {blob,href:candidate};
+    } catch { /* The source may require opening the PDF in a separate tab. */ }
   }
   return null;
+}
+
+export async function fetchPublicPDF(paper) {
+  return (await fetchPublicPDFRecord(paper))?.blob||null;
 }

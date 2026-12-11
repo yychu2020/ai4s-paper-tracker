@@ -11,6 +11,8 @@ from urllib.parse import urlsplit
 import tracker
 from analysis import add_daily_notes
 from conferences import CCF_HOME, RANKS, grading, source_url
+from gnn import GNN_TRACKS, gnn_signals, gnn_track
+from qa_documents import build_qa
 from pdf_archive import archive, archived_paper
 from titles import add_titles
 from topics import TOPIC_RULES, topics_for
@@ -41,6 +43,11 @@ def public_record(paper, manifest):
     result.update({key: permitted(paper.get(key)) for key in LINK_FIELDS})
     result["arxiv"] = tracker.arxiv_id(paper.get("arxiv"))
     result["topics"] = topics_for(paper)
+    result["gnn_track"] = gnn_track(paper)
+    if result["gnn_track"]:
+        result["gnn_signals"] = gnn_signals(paper)
+    if paper.get("featured_gnn"):
+        result["featured_gnn"] = True
     note = paper.get("ai")
     if note:
         result["ai"] = {k: note[k] for k in ("model", "date", "basis", "method", "transfer", "validation", "limits")}
@@ -138,9 +145,24 @@ def build(output, offline, record_history=False):
             continue
         if paper.get("discovered","") >= cutoff and permitted(paper.get("url")):
             by_venue[name].append(paper)
+    grouped = {paper["id"] for group in by_venue.values() for paper in group}
+    for venue, group in by_venue.items():
+        reserve = {name: 0 for name in GNN_TRACKS}
+        for paper in ordered:
+            if paper["venue"] != venue or paper["id"] in grouped or not permitted(paper.get("url")):
+                continue
+            track = gnn_track(paper)
+            if paper.get("featured_gnn") or (
+                track and reserve[track] < 35 and paper.get("discovered","") >= cutoff
+            ):
+                group.append(paper)
+                grouped.add(paper["id"])
+                if track and not paper.get("featured_gnn"):
+                    reserve[track] += 1
     add_titles(by_venue, current_cards, offline)
     recent = [p for group in by_venue.values() for p in group]
-    priority = current_cards + [p for p in raw_papers.values() if p.get("kind") == "已校读"]
+    priority = current_cards + [p for p in raw_papers.values()
+                                if p.get("kind") == "已校读" or p.get("featured_gnn")]
     for index in range(max(map(len, by_venue.values()))):
         priority.extend(group[index] for group in by_venue.values() if index < len(group))
     manifest = archive(priority, today, online=not offline and record_history)
@@ -155,17 +177,31 @@ def build(output, offline, record_history=False):
                         "total":len(by_venue[name])} for name in tracker.VENUES}
     feed = {
         "today":today, "editions":editions, "cards":cards, "sources":statuses, "catalog":recent_topics,
-        "topics":list(TOPIC_RULES), "venues":venue_info, "ccfHome":CCF_HOME,
+        "topics":[*TOPIC_RULES, *GNN_TRACKS.values()], "venues":venue_info, "ccfHome":CCF_HOME,
         "aliases": aliases, "archiveCount": len(manifest), "collectionDays": ARCHIVE_DAYS,
     }
     output.mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "reader.js", "reader.css", "library.js", "collection.js", "wechat.js"):
+    for name in ("index.html", "reader.js", "reader.css", "library.js", "collection.js", "wechat.js",
+                 "chat.js", "chat-evidence.js", "chat.css"):
         shutil.copyfile(ROOT / "site" / name, output / name)
+    pdfjs = ROOT / "node_modules" / "pdfjs-dist"
+    pdf_vendor = output / "vendor" / "pdfjs"
+    if pdfjs.is_dir():
+        pdf_vendor.mkdir(parents=True, exist_ok=True)
+        for name in ("pdf.min.mjs", "pdf.worker.min.mjs"):
+            shutil.copyfile(pdfjs / "legacy" / "build" / name, pdf_vendor / name)
+        shutil.copyfile(pdfjs / "LICENSE", pdf_vendor / "LICENSE")
+        for name in ("cmaps", "standard_fonts", "wasm"):
+            if (pdfjs / name).is_dir():
+                shutil.copytree(pdfjs / name, pdf_vendor / name, dirs_exist_ok=True)
+    elif not offline:
+        raise FileNotFoundError("Run npm ci before the public build to install PDF.js.")
+    feed["qaDocuments"] = build_qa(output, {**cards, **{p["id"]: p for p in recent_topics}}, raw_papers, offline)
     (output / "digest.json").write_text(json.dumps(feed, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (output / ".nojekyll").touch()
     if record_history:
         save_history(today, [cards[key] for key in editions[today]])
-    print(f"Built {today}: {len(editions[today])} picks, {len(editions)} editions, {len(cards)} reading cards.")
+    print(f"Built {today}: {len(editions[today])} picks, {len(editions)} editions, {len(cards)} reading cards, {feed['qaDocuments']} exact-version PDF indexes.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "nequip",
+    "title": "E(3)-equivariant graph neural networks for data-efficient and accurate interatomic potentials",
+    "zh": "NequIP：高数据效率的 E(3) 等变原子间势",
+    "arxiv": "2101.03164",
+    "gnn_track": "potential",
+    "gnn_signals": [
+      "几何等变与方向信息",
+      "高体阶与张量表示"
+    ],
+    "fact": "NequIP 用等变图卷积学习从结构到原子能量的映射。可比较标注量变化时，新吸附体系的力误差如何变化。"
+  },
+  {
+    "id": "allegro",
+    "title": "Learning local equivariant representations for large-scale atomistic dynamics",
+    "zh": "Allegro：面向大规模原子动力学的局域等变表示",
+    "arxiv": "2204.05249",
+    "gnn_track": "potential",
+    "gnn_signals": [
+      "高体阶与张量表示",
+      "局域计算与扩展性"
+    ],
+    "fact": "Allegro 将严格局域的等变表示与张量积结合。可对照相同截断和 DFT 预算下的力误差、扩胞推理耗时及势垒误差。"
+  },
+  {
+    "id": "equiformer-v3",
+    "title": "EquiformerV3: Scaling Efficient, Expressive, and General SE(3)-Equivariant Graph Attention Transformers",
+    "zh": "EquiformerV3：可扩展的 SE(3) 等变图注意力 Transformer",
+    "arxiv": "2604.09130",
+    "gnn_track": "potential",
+    "gnn_signals": [
+      "几何等变与方向信息",
+      "局域计算与扩展性",
+      "能量与力一致性"
+    ],
+    "fact": "关注平滑截断注意力和可微势能面的处理。可在相同邻居表下比较路径附近能量与梯度的连续性。"
+  },
+  {
+    "id": "egraffbench",
+    "title": "EGraFFBench: Evaluation of Equivariant Graph Neural Network Force Fields for Atomistic Simulations",
+    "zh": "EGraFFBench：原子模拟的等变图神经网络力场评测",
+    "arxiv": "2310.02428",
+    "gnn_track": "potential",
+    "fact": "这个基准把力误差与分子动力学的稳定性分开评测。表面体系也可并行检查留出集误差和短程轨迹稳定性。"
+  },
+  {
+    "id": "painn",
+    "title": "Equivariant message passing for the prediction of tensorial properties and molecular spectra",
+    "zh": "PaiNN：用于张量性质和分子光谱预测的等变消息传递",
+    "venue": "ICML",
+    "year": 2021,
+    "arxiv": "2102.03150",
+    "url": "https://proceedings.mlr.press/v139/schutt21a.html",
+    "pdf": "https://proceedings.mlr.press/v139/schutt21a/schutt21a.pdf",
+    "gnn_track": "transfer",
+    "gnn_signals": [
+      "几何等变与方向信息"
+    ],
+    "fact": "可借鉴标量和向量通道之间的消息交互，作为表面力预测的低算量结构对照。"
+  },
+  {
+    "id": "gemnet",
+    "title": "GemNet: Universal Directional Graph Neural Networks for Molecules",
+    "zh": "GemNet：面向分子的通用方向图神经网络",
+    "arxiv": "2106.08903",
+    "gnn_track": "potential",
+    "gnn_signals": [
+      "几何与位置编码",
+      "高体阶与张量表示"
+    ],
+    "fact": "可借鉴有向边和两跳消息传递，检查键角或多跳依赖对吸附位点区分的贡献。"
+  },
+  {
+    "id": "dimenet",
+    "title": "Directional Message Passing for Molecular Graphs",
+    "zh": "DimeNet：分子图上的方向性消息传递",
+    "arxiv": "2003.03123",
+    "gnn_track": "transfer",
+    "gnn_signals": [
+      "几何与位置编码",
+      "高体阶与张量表示"
+    ],
+    "fact": "以距离与角度的联合展开构造边消息。可在同一留出吸附物上与距离消息传递对照。"
+  },
+  {
+    "id": "graphgps",
+    "title": "Recipe for a General, Powerful, Scalable Graph Transformer",
+    "zh": "GraphGPS：通用、可扩展图 Transformer 的构建方法",
+    "venue": "NeurIPS",
+    "year": 2022,
+    "arxiv": "2205.12454",
+    "url": "https://openreview.net/forum?id=lMMaNf6oxKM",
+    "pdf": "https://openreview.net/pdf?id=lMMaNf6oxKM",
+    "gnn_track": "transfer",
+    "gnn_signals": [
+      "远程消息与图重连",
+      "几何与位置编码"
+    ],
+    "fact": "局部消息传递、全局注意力与位置编码可分别对照；迁移时要保留周期边界和几何对称性。"
+  },
+  {
+    "id": "gnn-bottleneck",
+    "title": "On the Bottleneck of Graph Neural Networks and its Practical Implications",
+    "zh": "图神经网络的信息瓶颈与实际影响",
+    "venue": "ICLR",
+    "year": 2021,
+    "arxiv": "2006.05205",
+    "url": "https://openreview.net/forum?id=i80OPhOCVH2",
+    "pdf": "https://openreview.net/pdf?id=i80OPhOCVH2",
+    "gnn_track": "transfer",
+    "gnn_signals": [
+      "远程消息与图重连"
+    ],
+    "fact": "用过度压缩理解长程消息传递失败。可根据吸附物距离分组比较原图与扩展图的误差及邻居开销。"
+  },
+  {
+    "id": "iann",
+    "title": "IANN: A Unified Framework for Equivariant InterAtomic Neural Networks with User-Friendly Implementation",
+    "zh": "IANN：等变原子间神经网络统一实现框架",
+    "arxiv": "2611.19793",
+    "gnn_track": "potential",
+    "gnn_signals": [
+      "几何等变与方向信息"
+    ],
+    "fact": "统一接口便于在同一训练切分与预算下对照多个等变势骨干。模型覆盖范围和训练配置应回到论文核对。"
+  }
+]

@@ -2,6 +2,8 @@
 """Shared labels and matching rules for public AI-for-chemistry topics."""
 import re
 
+from gnn import GNN_TRACKS, gnn_track
+
 TOPIC_RULES = {
     "AI4S 与科学发现": r"ai4s|ai for science|ai.for.scientific discovery|scientific discovery|scientific machine learning|machine learning for science",
     "物理约束与神经算子": r"physics.informed|neural operator|differentiable.simulat|pinns\b|operator learning|inverse problem|scientific computing",
@@ -43,4 +45,6 @@ def topics_for(paper):
     matches = list(paper.get("topics", [])) + CURATED_EXTRA.get(paper["id"], []) + [
         label for label, pattern in TOPIC_RULES.items() if re.search(pattern, body)
     ]
+    if track := gnn_track(paper):
+        matches += ["原子势与等变图网络", GNN_TRACKS[track]]
     return list(dict.fromkeys(matches))

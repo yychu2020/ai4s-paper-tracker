@@ -18,11 +18,16 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 42
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts --omit=optional --no-audit --no-fund
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -42,6 +47,34 @@ jobs:
           ZHIPU_MODEL: ${{ vars.ZHIPU_MODEL }}
           AI4S_ARCHIVE_TOKEN: ${{ github.token }}
         run: python build.py --record-history
+      - name: Verify live paper chat connection
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-chat]')
+        continue-on-error: true
+        env:
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+          ZHIPU_MODEL: ${{ vars.ZHIPU_MODEL }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request
+          key = os.environ["ZHIPU_API_KEY"]
+          assert key, "ZHIPU_API_KEY is missing"
+          url = "https://ai4s-paper-dialog-api.chuyuyi1998.chatgpt.site/chat"
+          headers = {"Origin": "https://yychu2020.github.io", "Content-Type": "application/json",
+                     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/149.0.0.0 Safari/537.36"}
+          preflight = urllib.request.Request(url, method="OPTIONS", headers={**headers,
+              "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type,x-ai4s-key"})
+          with urllib.request.urlopen(preflight, timeout=20) as response:
+              assert response.headers.get("Access-Control-Allow-Origin") == headers["Origin"], "Chat CORS response"
+          body = {"model": os.environ.get("ZHIPU_MODEL") or "glm-4.6v",
+                  "messages": [{"role":"system","content":"Use this evidence: Graph corresponds to GNN [1]."},
+                               {"role":"user","content":"Return GNN and its citation number."}]}
+          request = urllib.request.Request(url, method="POST", data=json.dumps(body).encode(),
+                                           headers={**headers, "X-AI4S-Key": key})
+          with urllib.request.urlopen(request, timeout=60) as response:
+              assert response.headers.get("Access-Control-Allow-Origin") == headers["Origin"]
+              assert "GNN" in json.load(response)["content"]
+          print("Public relay returned authenticated model text with browser CORS.")
+          PY
       - uses: actions/cache/save@v4
         with:
           path: .public-state

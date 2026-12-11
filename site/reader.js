@@ -2,6 +2,7 @@
 import {listPapers, savePaper, savePDF, openPDF, removePapers, fetchPublicPDF, checkPDF, setReadingStatus} from './library.js';
 import {readRule,storeRule,runCollection,states,dayOf} from './collection.js';
 import {makeArticle,copyArticle,downloadArticle} from './wechat.js';
+import {openChat} from './chat.js';
 
 const view = document.querySelector('#view');
 const message = document.querySelector('#notice');
@@ -10,6 +11,8 @@ const featuredTopics = ['AI4S 与科学发现','科学智能体与科研工具',
 const personal = new Map();
 let feed, papers = new Map(), catalog = [];
 let shown = 25, query = '', pickedVenue = '', pickedTopic = '', pickedGrade = '', conferenceOnly = false;
+const gnnLabels={potential:'GNN · 原子间势',transfer:'GNN · 可迁移图方法'};
+let gnnOnly=false;
 let personalQuery='', personalVenue='', personalGrade='', personalStatus='', personalPDF='', personalOrder='saved';
 let rule=readRule(), collecting=false, exportDraft;
 const selected=new Set();
@@ -113,6 +116,12 @@ function sources() {
     fields.join('') + '</div><p class="secondary">GitHub Actions 每天 07:08（北京时间）启动更新。</p></details>';
 }
 
+function homeAsk() {
+  return '<section class="box ask-card"><div><h2>站内论文问答</h2><p>从目录中找论文、比较方法和追问证据。</p></div>'+
+    '<form class="ask-inline" id="home-ask"><input id="home-question" type="text" maxlength="2200" aria-label="对站内所有论文提问" '+
+    'placeholder="哪些 GNN 改进值得迁移到表面原子势？"><button class="button primary" type="submit">打开对话</button></form></section>';
+}
+
 function renderIssue(day) {
   const issue=Object.hasOwn(feed.editions,day)?day:feed.today;
   const cards=feed.editions[issue].map(record);
@@ -123,7 +132,8 @@ function renderIssue(day) {
     '<div class="issue-form"><label for="issue-date">阅读日期</label><select id="issue-date">' + dates.map(date=>
       '<option value="'+escape(date)+'"'+(date===issue?' selected':'')+'>'+escape(date)+'</option>'
     ).join('') + '</select></div></header><div class="topics-bar" aria-label="热门主题"><strong>热门主题</strong>' + topicLinks(featuredTopics) +
-    '<a class="under" href="#conferences">会议 AI4S</a></div><div class="heading-row"><h2>每日三篇</h2>'+action('export-day','导出到公众号',issue)+'</div>' +
+    '<a class="chip gnn" href="#gnn">GNN → 原子间势</a><a class="under" href="#conferences">会议 AI4S</a></div>'+homeAsk()+
+    '<div class="heading-row"><h2>每日三篇</h2>' +action('export-day','导出到公众号',issue)+'</div>' +
     '<div class="list">' + cards.map(pickCard).join('') + '</div>' + sources() + footer();
 }
 
@@ -135,20 +145,27 @@ function renderArchive() {
     ).join('')+'</div>'+sources()+footer();
 }
 
+function graphMethods(paper) {
+  if (!paper.gnn_track) return '';
+  return '<div class="chips"><a class="chip gnn" href="#gnn/'+escape(paper.gnn_track)+'">'+
+    escape(gnnLabels[paper.gnn_track])+'</a>'+
+    (paper.gnn_signals||[]).map(value=>'<span class="chip soft">'+escape(value)+'</span>').join('')+'</div>';
+}
+
 function listRow(paper) {
   return '<article class="box library-row"><div><h2><a href="'+paperURL(paper.id)+'">'+escape(title(paper))+'</a></h2>' +
-    english(paper)+chips(paper)+dateInfo(paper) +
+    english(paper)+chips(paper)+dateInfo(paper)+(gnnOnly?graphMethods(paper):'') +
     '</div><div class="links"><a class="button" href="'+paperURL(paper.id)+'">'+(paper.evidence?'阅读详情':'查看题录')+'</a>'+
     saveButton(paper)+'</div></article>';
 }
 
 function searchable(p) {
-  return [p.zh,p.title,p.authors,p.tag,p.arxiv,p.doi,...(p.topics||[])].filter(Boolean).join(' ').toLowerCase();
+  return [p.zh,p.title,p.authors,p.tag,p.arxiv,p.doi,...(p.topics||[]),...(p.gnn_signals||[])].filter(Boolean).join(' ').toLowerCase();
 }
 
 function updateLibrary() {
   const rows = catalog.filter(p =>
-    (!conferenceOnly || Boolean(feed.venues[p.venue]?.grade)) &&
+    (!conferenceOnly || Boolean(feed.venues[p.venue]?.grade)) && (!gnnOnly || p.gnn_track) &&
     (!pickedVenue || pickedVenue===p.venue) &&
     (!pickedTopic || (p.topics||[]).includes(pickedTopic)) &&
     (!pickedGrade || (pickedGrade==='none' ? p.ccf?.status!=='ranked' : p.ccf?.status==='ranked'&&p.ccf.grade===pickedGrade)) &&
@@ -177,11 +194,20 @@ function conferenceDirectory() {
   return '<div class="box conference-groups">'+groups+'</div>';
 }
 
+function gnnDirectory() {
+  const count=track=>catalog.filter(p=>p.gnn_track===track).length;
+  return '<section class="box gnn-directory"><h2>GNN → 原子间势</h2>'+
+    '<p>直接训练或评估原子势的论文单列。等变性、高体阶、长程消息和几何编码等方法可作为迁移候选。</p>'+
+    '<div class="links"><a class="button" href="#gnn">全部 GNN</a>'+
+    Object.entries(gnnLabels).map(([id,name])=>'<a class="button'+(pickedTopic===name?' primary':'')+'" href="#gnn/'+id+'">'+
+      escape(name.replace('GNN · ',''))+' '+count(id)+' 篇</a>').join('')+'</div></section>';
+}
+
 function renderLibrary() {
   const venues=Object.entries(feed.venues).filter(([,v])=>!conferenceOnly||v.grade).map(([name,v])=>[name,v.grade?name+' · '+v.grade:name]);
-  view.innerHTML='<header class="page-heading"><h1>'+(conferenceOnly?'会议 AI4S':'论文目录')+
+  view.innerHTML='<header class="page-heading"><h1>'+(conferenceOnly?'会议 AI4S':gnnOnly?'GNN 论文筛选':'论文目录')+
     '</h1><p>'+(conferenceOnly?'按科学主题筛选各会议论文。CCF 等级引用 2026 第七版，按已核实的论文轨道显示。':'查找校读卡和近期采集到的公开题录。')+'</p></header>'+
-    (conferenceOnly?conferenceDirectory():'')+
+    (conferenceOnly?conferenceDirectory():gnnDirectory())+
     '<div class="filters full"><label>关键词<input id="query" type="search" placeholder="论文名、方法、作者或 DOI" value="'+escape(query)+'"></label>'+
     '<label>来源<select id="venue">'+options(venues,pickedVenue,'全部来源')+'</select></label>'+
     '<label>主题<select id="topic">'+options(feed.topics,pickedTopic,'全部主题')+'</select></label>'+
@@ -336,8 +362,9 @@ function renderPaper(id) {
   const saved=savedFor(p);
   const related=(p.related||[]).map(record).filter(Boolean);
   const details='<section class="box article-box"><h2>研读原文</h2>'+
-    (p.evidence?'<p class="evident">'+escape(p.kind)+'</p><p>'+link(p.evidence,p.place)+'</p><p>'+escape(p.fact)+'</p>':'')+
-    '<div class="links">'+saveButton(p,'primary')+
+    (p.evidence?'<p class="evident">'+escape(p.kind)+'</p><p>'+link(p.evidence,p.place)+'</p>':'')+
+    (p.fact?'<p>'+escape(p.fact)+'</p>':'')+
+    '<div class="links">'+action('chat-paper','与论文对话',p.id,'primary')+saveButton(p)+
     (saved?.hasPdf?action('pdf','打开已保存 PDF',saved.id):saved?action('attach','添加 PDF',saved.id):'')+
     link(p.url,'来源题录','button')+link(p.pdf,'打开原文 PDF','button')+
     (p.archive?link(p.archive.url,'GitHub PDF','button'):'')+action('export-paper','导出到公众号',p.id)+
@@ -351,7 +378,7 @@ function renderPaper(id) {
       escape(item.fact)+'</p></li>').join('')+'</ul></section>':'')+'</div>':'';
   view.innerHTML='<div class="links"><a class="button" href="#library">论文目录</a><a class="button" href="#collection">我的文献库</a></div>'+
     '<header class="page-heading"><h1>'+escape(title(p))+'</h1>'+english(p)+
-    chips(p)+dateInfo(p,true)+'</header><div class="detail">'+details+analysis+'</div>'+footer();
+    chips(p)+dateInfo(p,true)+graphMethods(p)+'</header><div class="detail">'+details+analysis+'</div>'+footer();
 }
 
 function render() {
@@ -359,17 +386,18 @@ function render() {
   if(!feed && kind!=='collection' && kind!=='paper') return;
   let key='';
   try {key=decodeURIComponent(param||'');} catch{}
-  const route=({archive:'archive',library:'library',conferences:'conferences',collection:'collection',paper:'library'})[kind]||'today';
+  const route=({archive:'archive',library:'library',conferences:'conferences',gnn:'library',collection:'collection',paper:'library'})[kind]||'today';
   for(const item of document.querySelectorAll('[data-route]')) {
     if(item.dataset.route===route) item.setAttribute('aria-current','page'); else item.removeAttribute('aria-current');
   }
-  if(kind==='library'||kind==='conferences') {
+  if(kind==='library'||kind==='conferences'||kind==='gnn') {
     conferenceOnly=kind==='conferences';
+    gnnOnly=kind==='gnn';
     if(conferenceOnly) {
       pickedVenue=feed.venues[key]?.grade?key:'';
       pickedTopic='';
     } else {
-      pickedTopic=feed.topics.includes(key)?key:'';
+      pickedTopic=gnnOnly?gnnLabels[key]||'':feed.topics.includes(key)?key:'';
       pickedVenue='';
     }
     pickedGrade='';
@@ -452,6 +480,7 @@ view.addEventListener('click',async event=>{
     showExport('研图 AI4S 每日三篇 · '+id,feed.editions[id].map(record),'阅读定位、方法借鉴和最小验证。');
     return;
   }
+  if(job==='chat-paper' && paper) {openChat({paper,catalog,savedId:savedFor(paper)?.id});return;}
   if(job==='export-paper' && paper) {showExport(title(paper),[paper]);return;}
   if(job==='export-collection') {
     const rows=selected.size?savedGroups().filter(({entry})=>selected.has(entry.id)):collectionRows();
@@ -512,6 +541,11 @@ window.addEventListener('hashchange',()=>{
 });
 
 view.addEventListener('submit',async event=>{
+  if (event.target.id==='home-ask') {
+    event.preventDefault();
+    openChat({catalog,draft:document.querySelector('#home-question').value.trim()});
+    return;
+  }
   if (event.target.id!=='rule-form') return;
   event.preventDefault();
   try {

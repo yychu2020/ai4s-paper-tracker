@@ -14,6 +14,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from gnn import gnn_track
 from publication import anthology_date, proceedings_date
 from topics import CHEMISTRY, SCIENCE, topics_for
 from conferences import CORE, EXTENDED, collect, grading
@@ -86,6 +87,7 @@ def init():
             if old:
                 record["id"] = old["id"]
             db.execute("INSERT OR REPLACE INTO papers VALUES (?, ?, ?)", (record["id"], key, dump(record)))
+        load_gnn_examples(db)
 
 
 def dump(value):
@@ -153,12 +155,25 @@ def arxiv(search=None, ident=None):
 
 
 
+def load_gnn_examples(db):
+    references = json.loads((HERE / "gnn-papers.json").read_text(encoding="utf8"))
+    for item in references:
+        ident = item["arxiv"]
+        paper = dict(item, kind="专题选读", featured_gnn=True)
+        paper.setdefault("venue", "arXiv")
+        paper.setdefault("year", 2000 + int(ident[:2]))
+        paper.setdefault("track", "预印本" if paper["venue"] == "arXiv" else "主会")
+        paper.setdefault("url", "https://arxiv.org/abs/" + ident)
+        paper.setdefault("pdf", "https://arxiv.org/pdf/" + ident)
+        put(db, paper)
+
+
 def backfill_publication(papers):
     pending = [p for p in papers if (not p.get("published") and p["venue"] in (
         "ICML", "UAI", "AISTATS", "ACL", "EMNLP"
-    )) or (p.get("evidence") and p.get("arxiv") and not p.get("arxiv_published"))]
+    )) or ((p.get("evidence") or p.get("featured_gnn")) and p.get("arxiv") and not p.get("arxiv_published"))]
     ids = sorted({arxiv_id(p.get("arxiv")) for p in pending
-                  if p.get("evidence") and not p.get("arxiv_published")} - {""})[:70]
+                  if (p.get("evidence") or p.get("featured_gnn")) and not p.get("arxiv_published")} - {""})[:70]
     metadata = {}
     if ids:
         try:
@@ -272,7 +287,7 @@ def published_index(venue, year):
     pattern = r'<a\b[^>]*\bhref=["\x27]([^"\x27]*?/virtual/' + str(year) + r'/(?:poster|oral|spotlight)/(\d+)[^"\x27]*)["\x27][^>]*>(.*?)</a>'
     for match in re.finditer(pattern, document, re.I | re.S):
         title = clean(match[3])
-        if title and (classify({"title": title})[0] != "其他方法" or re.search(CHEMISTRY + "|" + SCIENCE, title.lower())):
+        if title and (gnn_track({"title": title}) or classify({"title": title})[0] != "其他方法" or re.search(CHEMISTRY + "|" + SCIENCE, title.lower())):
             results.append(dict(id=venue.lower() + "-" + match[2], title=title, venue=venue, year=year,
                                 track="会议程序 · 轨道待核实", url=url.urljoin(root, match[1]), pdf="",
                                 arxiv="", authors="", abstract="", source_status="会议网站 Downloads"))
@@ -393,6 +408,8 @@ def put(db, incoming):
             protect = True
         if protect and old["venue"] == "arXiv" and grading(incoming)["status"] == "ranked":
             protect = False
+        if old.get("featured_gnn") and incoming.get("featured_gnn"):
+            protect = True
         preferred, alternate = (old, incoming) if protect else (incoming, old)
         merged = merge_records(preferred, alternate)
         merged["id"] = old["id"]
@@ -400,7 +417,9 @@ def put(db, incoming):
             merged["pdf"] = old["pdf"]
     else:
         tag, direct = classify(incoming)
-        merged = dict(incoming, tag=tag, role="精读" if direct else "跨领域", discovered=TODAY(), kind="题录筛选")
+        merged = dict(incoming, tag=tag, role="精读" if direct else "跨领域",
+                      discovered="" if incoming.get("featured_gnn") else TODAY())
+        merged.setdefault("kind","题录筛选")
     db.execute("INSERT OR REPLACE INTO papers VALUES (?, ?, ?)", (merged["id"], titlekey(merged["title"]), dump(merged)))
     return merged
 
@@ -412,6 +431,8 @@ def science_arxiv():
         '((all:"foundation model" OR all:"active learning" OR all:"self-driving laboratory" OR all:"property prediction" OR all:retrosynthesis OR all:"large language model") AND (all:chemistry OR all:molecular OR all:crystal OR all:materials OR all:"electronic structure"))',
         '((all:"quantum chemistry" OR all:"electronic structure" OR all:spectroscopy) AND (cat:cs.LG OR cat:physics.chem-ph OR cat:cond-mat.mtrl-sci))',
         '(all:"AI for science" OR all:AI4S OR all:"scientific machine learning" OR all:"scientific agent" OR all:"scientific reasoning" OR all:"equation discovery" OR all:"scientific multimodal")',
+        '((all:"equivariant graph" OR all:"graph neural network" OR all:"message passing" OR all:"graph attention") AND (all:"interatomic potential" OR all:"force field" OR all:atomistic OR all:"conservative forces" OR all:"potential energy surface"))',
+        '((ti:graph OR abs:"graph neural network" OR abs:"message passing") AND (all:oversquashing OR all:"graph rewiring" OR all:"long-range interactions" OR all:"geometric equivariance" OR all:"spherical harmonics" OR all:"higher-order interactions") AND (cat:cs.LG OR cat:cs.AI OR cat:math.MG OR cat:physics.comp-ph))',
         '((all:"neural operator" OR all:"physics informed" OR all:"diffusion model" OR all:"foundation model") AND (cat:physics.comp-ph OR cat:physics.ao-ph OR cat:cond-mat.mtrl-sci OR cat:math.NA))',
     )
     successful = 0
@@ -459,11 +480,11 @@ def refresh():
         ]
     for name, provider in providers.items():
         last = status.get(name, {})
-        if (last.get("schema") == 2 and last.get("checked") == TODAY()) or (
-            name != "arXiv" and last.get("schema") == 2 and last.get("ok") and last["checked"] > (date.fromisoformat(TODAY()) - timedelta(days=3)).isoformat()
+        if (last.get("schema") == 3 and last.get("checked") == TODAY()) or (
+            name != "arXiv" and last.get("schema") == 3 and last.get("ok") and last["checked"] > (date.fromisoformat(TODAY()) - timedelta(days=3)).isoformat()
         ):
             continue
-        state = {"schema": 2, "checked": TODAY(), "ok": False, "kept": last.get("kept", 0), "last_success": last.get("last_success")}
+        state = {"schema": 3, "checked": TODAY(), "ok": False, "kept": last.get("kept", 0), "last_success": last.get("last_success")}
         try:
             papers = []
             for paper in provider():
@@ -472,7 +493,8 @@ def refresh():
                 text = (paper["title"] + " " + paper.get("abstract", "")).lower()
                 matches = topics_for(paper)
                 scientific = re.search(CHEMISTRY + "|" + SCIENCE, text)
-                if direct or watched or (matches and scientific):
+                graph = gnn_track(paper)
+                if direct or graph or watched or (matches and scientific):
                     paper["topics"] = matches
                     papers.append(paper)
             with closing(connect()) as db, db:
@@ -566,7 +588,7 @@ def allowed(paper, profile):
 
 def score(paper, profile, muted, seen):
     text = (paper["title"] + " " + paper.get("abstract", "")).lower()
-    direct = bool(re.search(DIRECT, text))
+    direct = bool(re.search(DIRECT, text)) or gnn_track(paper) == "potential"
     niche = bool(re.search(SURFACE, text))
     chemistry = bool(re.search(CHEMISTRY, text))
     tag = paper["tag"]
@@ -583,6 +605,7 @@ def score(paper, profile, muted, seen):
               5 if authored and paper["track"] == "主会" else 4 if authored else 3,
               5 if tag in {"势能面诊断", "风险校准", "跨域基准"} else 3]
     total = sum(weight * point for weight, point in zip(profile["weights"], points))
+    total += {"potential": 2.0, "transfer": 0.8}.get(gnn_track(paper), 0)
     return points, total + recency + 7 * author - 14 * (tag in muted) - 100 * (paper["id"] in seen)
 
 
