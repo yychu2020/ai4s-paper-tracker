@@ -123,6 +123,7 @@
   "directionalneuralcollapseexplainsfewshottransferinselfsupervisedlearning": "方向性神经崩溃解释了自监督学习中的少样本迁移",
   "directionalsheafhypergraphnetworksunifyinglearningondirectedandundirectedhypergraphs": "方向性层超图网络：统一有向和无向超图上的学习",
   "discoveringscalingexponentswithphysicsinformedmüntzszásznetworks": "利用物理信息Müntz-Szász网络发现标度指数",
+  "discoverphysicsbenchmarkingllmsforoutoftheboxscientificthinking": "DiscoverPhysics: 评估大型语言模型即时的科学思维能力",
   "dispoenhancingtrainingefficiencyandstabilityinreinforcementlearningforlargelanguagemodelmathematicalreasoning": "DISPO：增强大语言模型数学推理中强化学习的训练效率与稳定性",
   "distillingllmfeedbackforleantheoremproving": "为精简定理证明蒸馏大语言模型反馈",
   "distmlipadistributedinferenceplatformformachinelearninginteratomicpotentials": "DistMLIP: 用于机器学习原子间势的分布式推理平台",
