@@ -1,0 +1,71 @@
+
+name: Publish AI4S reading list
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "8 23 * * *"
+
+concurrency:
+  group: ai4s-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .public-state
+          key: ai4s-editorial-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ai4s-editorial-v1-
+      - name: Prepare PDF section extraction
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y poppler-utils
+          fi
+      - name: Build the public reading list
+        run: python build.py --record-history
+      - uses: actions/cache/save@v4
+        with:
+          path: .public-state
+          key: ai4s-editorial-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Save public edition history
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- history/
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive the AI4S daily reading list"
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: publish
+        uses: actions/deploy-pages@v4

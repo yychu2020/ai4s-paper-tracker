@@ -1,0 +1,467 @@
+
+"""SQLite catalog, source adapters, and reproducible daily editions."""
+import html
+import json
+import re
+import sqlite3
+import subprocess
+import time
+import unicodedata
+import urllib.parse as url
+import urllib.request as http
+import xml.etree.ElementTree as ET
+from contextlib import closing
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from topics import CHEMISTRY, topics_for
+
+HERE = Path(__file__).resolve().parent
+DATA = HERE / ".public-state"
+CN = timezone(timedelta(hours=8))
+VENUES = ("ICLR", "ICML", "NeurIPS", "arXiv")
+ROLES = ("精读", "跨领域", "观察")
+CCF = "https://www.ccf.org.cn/Academic_Evaluation/AI/"
+TOPICS = {
+    "增强采样": r"enhanced.sampl|stein kerneli[sz]ed|boltzmann generat|metadynamics|rare.event sampl",
+    "生成式扩散": r"diffcsp|equivariant diffusion|diffusion model|score.based generat",
+    "流匹配与生成流": r"flow.matching|normalizing flow|gflownet",
+    "迁移微调": r"fine.tun|transferab|domain adapt|out.of.distribution",
+    "过渡态搜索": r"transition.state|reaction (?:path|barrier)|nudged elastic",
+    "风险校准": r"uncertainty|risk control|active learning|conformal",
+    "势能面诊断": r"potential energy surface|smoothness|conservativ",
+    "高体阶表示": r"many.body|body.order|high.er.order equiv",
+    "局域等变图": r"equivarian|graph neural|graph representation|message passing",
+    "跨域基准": r"benchmark|dataset|generaliz",
+}
+DIRECT = r"interatomic|atomistic|force field|adsorba|surface cataly|heterogeneous cataly|chemical reaction|molecular force"
+SURFACE = r"surface|cataly|adsor|barrier|transition.state"
+ARXIV = re.compile(r"\b(?:\d{4}\.\d{4,5}|[a-z-]+/\d{7})(?:v\d+)?\b", re.I)
+DEFAULT = {
+    "name": "催化表面 MLIP",
+    "problem": "在未见吸附物及过渡态附近，现有 MLIP 的力和势垒预测变差。",
+    "assets": "设计以公开基准或读者自有的 DFT 能量、力和路径为输入。",
+    "metric": "按吸附物或路径留出，比较力 MAE、势垒误差、推理耗时。",
+    "methods": "GNN、几何等变网络、迁移学习、主动学习",
+    "budget": "低成本试验，优先复用已有 DFT",
+    "venues": list(VENUES),
+    "authors": "",
+    "weights": [4, 3, 3, 2],
+}
+SEED = json.loads((HERE / "seed.json").read_text(encoding="utf-8"))
+TODAY = lambda: datetime.now(CN).date().isoformat()
+
+
+def connect():
+    DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
+    db = sqlite3.connect(DATA / "tracker.sqlite", timeout=30)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def init():
+    with closing(connect()) as db, db:
+        db.executescript("""
+        PRAGMA journal_mode=WAL;
+        CREATE TABLE IF NOT EXISTS papers(id TEXT PRIMARY KEY, titlekey TEXT NOT NULL, value TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS by_title ON papers(titlekey);
+        CREATE TABLE IF NOT EXISTS editions(day TEXT, profile TEXT, ids TEXT, PRIMARY KEY(day,profile));
+        CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS ideas(profile TEXT, paper TEXT, value TEXT, PRIMARY KEY(profile,paper));
+        CREATE TABLE IF NOT EXISTS feedback(profile TEXT, tag TEXT, PRIMARY KEY(profile,tag));
+        CREATE TABLE IF NOT EXISTS sources(name TEXT PRIMARY KEY, value TEXT NOT NULL);
+        """)
+        db.execute("INSERT OR IGNORE INTO profiles VALUES (?, ?)", ("pilot", dump(DEFAULT)))
+        for item in SEED:
+            key = titlekey(item["title"])
+            row = db.execute("SELECT value FROM papers WHERE id=? OR titlekey=? ORDER BY id=? DESC LIMIT 1",
+                             (item["id"], key, item["id"])).fetchone()
+            old = json.loads(row[0]) if row else {}
+            if old.get("kind") == "已校读":
+                continue
+            record = {**old, **{k: v for k, v in item.items() if v},
+                      "kind": "已校读", "discovered": old.get("discovered", ""), "related": item["related"].split(",")}
+            if old:
+                record["id"] = old["id"]
+            db.execute("INSERT OR REPLACE INTO papers VALUES (?, ?, ?)", (record["id"], key, dump(record)))
+
+
+def dump(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def titlekey(title):
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", title).casefold())
+
+
+def clean(value):
+    return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", value or "")).split())
+
+
+def arxiv_id(value):
+    match = ARXIV.search(value or "")
+    return re.sub(r"v\d+$", "", match.group()) if match else ""
+
+
+def get_bytes(address, limit=8_000_000):
+    request = http.Request(address, headers={"User-Agent": "AI4S-paper-tracker/1.0 (academic personal tracker)", "Accept-Encoding": "identity"})
+    with http.urlopen(request, timeout=20) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("来源响应超过处理上限")
+    return data
+
+
+def api(base, **params):
+    return json.loads(get_bytes(base + "?" + url.urlencode(params)))
+
+
+def tag_for(text):
+    text = text.lower()
+    return next((tag for tag, pattern in TOPICS.items() if re.search(pattern, text)), "其他方法")
+
+
+def classify(paper):
+    text = (paper["title"] + " " + paper.get("abstract", "")).lower()
+    direct = bool(re.search(DIRECT, text))
+    return tag_for(paper["title"]) if tag_for(paper["title"]) != "其他方法" else tag_for(text), direct
+
+
+def arxiv(search=None, ident=None):
+    params = {"max_results": 1, "id_list": ident} if ident else dict(
+        search_query=search, start=0, max_results=65, sortBy="lastUpdatedDate", sortOrder="descending")
+    atom = "{http://www.w3.org/2005/Atom}"
+    ext = "{http://arxiv.org/schemas/atom}"
+    xml = ET.fromstring(get_bytes("https://export.arxiv.org/api/query?" + url.urlencode(params)))
+    for entry in xml.findall(atom + "entry"):
+        field = lambda name: entry.findtext(atom + name, default="")
+        ident = arxiv_id(field("id"))
+        version = field("id").rsplit("/", 1)[-1] if "/" not in ident else field("id").split("/abs/")[-1]
+        if not ident or not field("title"):
+            continue
+        published, updated = field("published")[:10], field("updated")[:10]
+        yield dict(id="ax-" + ident.replace("/", "-"), title=clean(field("title")), venue="arXiv",
+                   year=int(published[:4]), track="预印本", url="https://arxiv.org/abs/" + ident,
+                   pdf="https://arxiv.org/pdf/" + version, arxiv=ident, version=version,
+                   doi=entry.findtext(ext + "doi", default=""), journal=entry.findtext(ext + "journal_ref", default=""),
+                   published=published, updated=updated, abstract=clean(field("summary")),
+                   authors="; ".join(a.findtext(atom + "name", "") for a in entry.findall(atom + "author")))
+
+
+def venue_group(venue, year):
+    return f'{"NeurIPS.cc" if venue == "NeurIPS" else venue + ".cc"}/{year}/Conference'
+
+
+def from_openreview(note):
+    content = note.get("content", {})
+    field = lambda k: content.get(k, {}).get("value", "")
+    if not field("title"):
+        return None
+    group = field("venueid")
+    official = re.fullmatch(r"(ICLR|ICML|NeurIPS)\.cc/(\d{4})/Conference", group)
+    display = field("venue")
+    verified = official and not re.search(r"withdraw|reject|submission", display, re.I)
+    venue, year = (official[1], int(official[2])) if verified else ("其他", None)
+    forum = note.get("forum") or note["id"]
+    primary = datetime.fromtimestamp((note.get("cdate") or 1) / 1000, CN)
+    updated = datetime.fromtimestamp((note.get("mdate") or note.get("cdate") or 1) / 1000, CN)
+    track = "主会" if verified else "OpenReview 题录 · 轨道待核实"
+    if verified and re.search(r"benchmark|dataset|position", display, re.I):
+        track = "专题轨道"
+    if "workshop" in (display + group).lower():
+        track = "Workshop · 状态待核实"
+    return dict(id="or-" + forum, title=clean(field("title")), venue=venue, year=year or primary.year,
+                track=track, url="https://openreview.net/forum?id=" + forum, pdf="https://openreview.net/pdf?id=" + forum,
+                arxiv=arxiv_id(str(field("arxiv"))) or arxiv_id(str(field("preprint"))),
+                authors="; ".join(field("authors") or []), abstract=clean(field("abstract")),
+                published="", updated=updated.date().isoformat(), source_status=display)
+
+
+def conference(venue, year):
+    endpoint = "https://api2.openreview.net/notes"
+    for offset in range(0, 45000, 1000):
+        data = api(endpoint, **{"content.venueid": venue_group(venue, year), "limit": 1000, "offset": offset})
+        notes = data.get("notes", [])
+        if offset == 0 and not notes:
+            raise ValueError("本年度公开录用索引暂未返回题录")
+        for note in notes:
+            result = from_openreview(note)
+            if result and result["venue"] == venue:
+                yield result
+        if len(notes) < 1000:
+            break
+
+
+
+def published_index(venue, year):
+    domain = {"ICLR": "iclr.cc", "ICML": "icml.cc", "NeurIPS": "neurips.cc"}[venue]
+    results = []
+    if venue == "ICML" and year == 2026:
+        root = "https://proceedings.mlr.press/v306/"
+        xml = get_bytes(root, 16_000_000).decode("utf-8", "replace")
+        for chunk in xml.split('<div class="paper">')[1:]:
+            title = re.search(r'<p class="title">(.*?)</p>', chunk, re.S)
+            detail = re.search(r'href="([^"]+\.html)"[^>]*>[^<]*abs', chunk, re.I)
+            pdf = re.search(r'href="(https://[^"]+\.pdf)"', chunk)
+            authors = re.search(r'<span class="authors">(.*?)</span>', chunk, re.S)
+            if title and detail:
+                results.append(dict(id="pmlr-" + detail[1].rsplit("/", 1)[-1].removesuffix(".html"),
+                                    title=clean(title[1]), venue=venue, year=year, track="主会",
+                                    url=url.urljoin(root, detail[1]), pdf=pdf[1] if pdf else "", arxiv="",
+                                    authors=clean(authors[1]) if authors else "", abstract="", source_status="PMLR 会议论文集"))
+        if results:
+            return results
+    root = "https://" + domain + f"/Downloads/{year}"
+    document = get_bytes(root, 24_000_000).decode("utf-8", "replace")
+    pattern = r'<a\b[^>]*\bhref=["\x27]([^"\x27]*?/virtual/' + str(year) + r'/(?:poster|oral|spotlight)/(\d+)[^"\x27]*)["\x27][^>]*>(.*?)</a>'
+    for match in re.finditer(pattern, document, re.I | re.S):
+        title = clean(match[3])
+        if title and (classify({"title": title})[0] != "其他方法" or re.search(CHEMISTRY, title.lower())):
+            results.append(dict(id=venue.lower() + "-" + match[2], title=title, venue=venue, year=year,
+                                track="会议程序 · 轨道待核实", url=url.urljoin(root, match[1]), pdf="",
+                                arxiv="", authors="", abstract="", source_status="会议网站 Downloads"))
+    if not results:
+        raise ValueError("会议官网索引暂未返回可匹配的题录")
+    return results
+
+
+def conference_candidates(venue, year):
+    for provider in (conference, published_index):
+        try:
+            return list(provider(venue, year))
+        except (OSError, ValueError) as exc:
+            print(f"{venue} {provider.__name__}: {exc}", flush=True)
+    raise ValueError("公开会议索引暂不可用")
+
+
+
+def put(db, incoming):
+    incoming = dict(incoming)
+    normalized = titlekey(incoming["title"])
+    found = db.execute("SELECT value FROM papers WHERE id = ? OR titlekey = ?", (incoming["id"], normalized)).fetchall()
+    if not found and incoming.get("arxiv"):
+        found = db.execute("SELECT value FROM papers WHERE json_extract(value,'$.arxiv')=?",(incoming["arxiv"],)).fetchall()
+    current = [json.loads(row["value"]) for row in found]
+    if current:
+        old = max(current, key=lambda x: (x.get("kind") == "已校读", x["venue"] in VENUES[:3]))
+        incoming["id"] = old["id"]
+        incoming["discovered"] = old.get("discovered", "")
+        if old["venue"] in VENUES[:3] and incoming["venue"] not in VENUES[:3]:
+            for key in ("venue", "track", "url", "pdf", "year"):
+                incoming.pop(key, None)
+        merged = {**old, **{k: v for k, v in incoming.items() if v not in ("", None)}}
+        if old.get("evidence"):
+            merged["pdf"], merged["title"] = old["pdf"], old["title"]
+    else:
+        tag, direct = classify(incoming)
+        merged = dict(incoming, tag=tag, role="精读" if direct else "跨领域", discovered=TODAY(), kind="题录筛选")
+    db.execute("INSERT OR REPLACE INTO papers VALUES (?, ?, ?)", (merged["id"], titlekey(merged["title"]), dump(merged)))
+    return merged
+
+
+def chemistry_arxiv():
+    queries = (
+        '(all:"interatomic potential" OR all:"atomistic force field" OR all:"surface catalysis" OR all:"transition state" OR all:"enhanced sampling" OR all:"Boltzmann generator")',
+        '((all:"diffusion model" OR all:"flow matching" OR all:"normalizing flow" OR all:"inverse design") AND (all:chemistry OR all:molecular OR all:crystal OR all:materials))',
+        '((all:"foundation model" OR all:"active learning" OR all:"self-driving laboratory" OR all:"property prediction" OR all:retrosynthesis OR all:"large language model") AND (all:chemistry OR all:molecular OR all:crystal OR all:materials OR all:"electronic structure"))',
+        '((all:"quantum chemistry" OR all:"electronic structure" OR all:spectroscopy) AND (cat:cs.LG OR cat:physics.chem-ph OR cat:cond-mat.mtrl-sci))',
+    )
+    successful = 0
+    seen = set()
+    for index, query in enumerate(queries):
+        if index:
+            time.sleep(3.2)
+        try:
+            entries = list(arxiv(query))
+        except (OSError, ET.ParseError, ValueError) as exc:
+            print(f"arXiv search {index + 1}: {exc}", flush=True)
+            continue
+        successful += 1
+        for paper in entries:
+            if paper["id"] not in seen:
+                seen.add(paper["id"])
+                yield paper
+    if not successful:
+        raise ValueError("All arXiv topic queries failed")
+
+
+def refresh():
+    year = datetime.now(CN).year
+    providers = {"arXiv": chemistry_arxiv}
+    providers.update({venue: lambda venue=venue: conference_candidates(venue, year) for venue in VENUES[:3]})
+    with closing(connect()) as db:
+        # Conference indexes change infrequently. Retry failed providers on the next day.
+        status = {row["name"]: json.loads(row["value"]) for row in db.execute("SELECT * FROM sources")}
+        authors = [
+            name.strip().casefold() for row in db.execute("SELECT value FROM profiles")
+            for name in re.split("[,，;；]", json.loads(row["value"]).get("authors", ""))
+            if name.strip()
+        ]
+    for name, provider in providers.items():
+        last = status.get(name, {})
+        if last.get("checked") == TODAY() or (
+            name != "arXiv" and last.get("ok") and last["checked"] > (date.fromisoformat(TODAY()) - timedelta(days=3)).isoformat()
+        ):
+            continue
+        state = {"checked": TODAY(), "ok": False, "kept": last.get("kept", 0), "last_success": last.get("last_success")}
+        try:
+            papers = []
+            for paper in provider():
+                tag, direct = classify(paper)
+                watched = any(name in paper.get("authors", "").casefold() for name in authors)
+                text = (paper["title"] + " " + paper.get("abstract", "")).lower()
+                if direct or watched or (topics_for(paper) and re.search(CHEMISTRY, text)):
+                    papers.append(paper)
+            with closing(connect()) as db, db:
+                for paper in papers:
+                    put(db, paper)
+            state.update(ok=True, kept=len(papers), last_success=TODAY())
+        except Exception as exc:
+            state["error"] = type(exc).__name__
+            print(f"{name} {state['error']}: {exc}", flush=True)
+        with closing(connect()) as db, db:
+            db.execute("INSERT OR REPLACE INTO sources VALUES (?, ?)", (name, dump(state)))
+
+
+def evidence_section(paper):
+    version = paper.get("version") or paper.get("arxiv")
+    headers = r"method|architecture|approach|experiment|evaluat|benchmark|results|framework"
+    if version:
+        address = "https://arxiv.org/html/" + version
+        try:
+            document = get_bytes(address, 4_000_000).decode("utf-8", "replace")
+            for section in re.finditer(r'<section\b[^>]*\bid="([^"]+)"[^>]*>\s*<h[234]\b[^>]*>(.*?)</h[234]>(.*?)(?=<section\b|</section>)', document, re.S | re.I):
+                label = clean(section[2])
+                if not re.search(headers, label, re.I):
+                    continue
+                paragraph = re.search(r"<p\b[^>]*>(.{100,}?)</p>", section[3], re.S)
+                if paragraph:
+                    excerpt = " ".join(clean(paragraph[1]).split()[:21])
+                    return label, address + "#" + section[1], excerpt
+        except (OSError, ValueError):
+            pass
+    if paper.get("pdf"):
+        try:
+            result = subprocess.run(["pdftotext", "-f", "2", "-l", "9", "-", "-"], input=get_bytes(paper["pdf"], 14_000_000), capture_output=True, timeout=20, check=True)
+            pages = result.stdout.decode("utf-8", "replace").split("\f")
+            for page, content in enumerate(pages, 2):
+                for match in re.finditer(r"(?im)^\s*\d+(?:\.\d+)*\.?\s+([A-Z][^\n]{2,65})$", content):
+                    if re.search(headers, match[1], re.I):
+                        excerpt = " ".join(content[match.end():].strip().split()[:21])
+                        if len(excerpt) > 35:
+                            separator = "#" if "#" not in paper["pdf"] else "&"
+                            return f"{match.group().strip()}（PDF 第 {page} 页）", paper["pdf"] + separator + "page=" + str(page), excerpt
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    return None
+
+
+PLAYBOOKS = {
+    "增强采样": ("借用跨能垒采样或多初态生成，增加能谷之间的候选覆盖。", "在相同 MLIP、温度和力调用预算下，比较常规 MD 与新采样法。沿一到两个反应坐标统计覆盖和有效样本量，并用已知 DFT 路径或参考自由能剖面核验。", "平衡热力学量需要适当重加权及独立收敛检查。"),
+    "生成式扩散": ("用约束生成方法提出待弛豫的三维构型。", "固定同一周期晶胞、组成与表面，比较等量扩散生成、随机和已有经验候选。统一弛豫及去重，记录有效结构比例、低能位点覆盖及耗时。", "候选可能违反周期边界或局部成键规则。用既有 DFT 判断低能候选和位点排序。"),
+    "流匹配与生成流": ("将生成流用于构型候选生成，再用物理势或重加权核对。", "固定已知亚稳态和采样预算，比较多起点 MD 与生成流。记录能谷覆盖、能量分布、有效样本量和重复率。", "以独立参考分布检查能谷占比，再用作平衡性质估计。"),
+    "风险校准": ("借用样本排序或置信度，确定哪些路径应交回 DFT。", "冻结势，用独立校准和测试路径对比原有、随机和新规则。在相同 DFT 回退次数下报告漏检率、覆盖率和势垒误差。", "用路径为单位评估；跨表面分布漂移时重新估计风险。"),
+    "势能面诊断": ("在已有路径附近检查势能和力是否有不连续或伪极值。", "固定 MLIP，对两条留出路径各做 7–11 点键长扰动。画能量与切向力，并用已有 DFT 图像核验。", "记录假峰位置和最高能量图像误差；只给重复出现的异常补 DFT。"),
+    "局域等变图": ("用同样的周期邻居表对比几何消息传递方式。", "冻结数据和单卡预算；按吸附物或路径留出。在同一截断和能量梯度力设定下比较原模型与新模块。", "同时记录力 MAE、势垒与旋转一致性，避免由随机帧切分挑选模型。"),
+    "增强采样": r"enhanced.sampl|stein kerneli[sz]ed|boltzmann generat|metadynamics|rare.event sampl",
+    "生成式扩散": r"diffcsp|equivariant diffusion|diffusion model|score.based generat",
+    "流匹配与生成流": r"flow.matching|normalizing flow|gflownet",
+    "迁移微调": ("用等量标签重做微调对照，检验数据构成和模型更新策略。", "固定初始权重，比较未微调、同预算随机采样和新策略微调。留出一种吸附物及两条路径。", "报告力 MAE、势垒误差与 GPU 小时，再决定是否扩展数据。"),
+    "过渡态搜索": ("把方法用作现有 DFT 路径计算的候选结构生成器。", "指定两条已收敛的 DFT 路径，比较原流程和新方法提议加 DFT 精修，固定端点和收敛准则。", "核验驻点身份及反应方向，统计 DFT 力调用和势垒差。"),
+    "跨域基准": ("借用任务定义或切分方式建立表面 MLIP 对照。", "固定现有势和另一个公开势，在按吸附物与路径成组的 DFT 留出集对比。", "按体系报告能量、力、势垒及推理耗时，留存坏样本。"),
+}
+PLAYBOOKS["高体阶表示"] = PLAYBOOKS["局域等变图"]
+
+
+def enrich(paper):
+    section = evidence_section(paper)
+    if not section or paper["tag"] not in PLAYBOOKS:
+        return None
+    place, address, excerpt = section
+    transfer, experiment, caveat = PLAYBOOKS[paper["tag"]]
+    related_by_tag = {"风险校准": ["risk", "hetcat"], "局域等变图": ["egnn", "equiformer"],
+                      "过渡态搜索": ["ts", "hetcat"], "势能面诊断": ["bsct", "hetcat"],
+                      "增强采样": ["skmd","regflow"], "生成式扩散": ["diffcsp","oareact"], "流匹配与生成流": ["regflow","skmd"],
+                      "高体阶表示": ["mace", "equiformer"], "迁移微调": ["fine", "hetcat"]}
+    result = dict(paper, kind="自动定位 · 待校读", place=place, evidence=address, excerpt=excerpt,
+                  fact="阅读原文摘要与下方段落，确认这一方法的设置及对照。",
+                  transfer=transfer, experiment=experiment, caveat=caveat,
+                  decision="先在当前的表面体系做分组留出验证，再决定是否增加计算。",
+                  related=related_by_tag.get(paper["tag"], ["oc20", "hetcat"]))
+    with closing(connect()) as db, db:
+        db.execute("UPDATE papers SET value=? WHERE id=?", (dump(result), paper["id"]))
+    return result
+
+
+def catalog(db):
+    return [json.loads(row["value"]) for row in db.execute("SELECT value FROM papers")]
+
+
+def allowed(paper, profile):
+    venue = paper["venue"]
+    if venue in VENUES and venue not in profile["venues"]:
+        return False
+    return paper["track"] != "预印本" or "arXiv" in profile["venues"]
+
+
+def score(paper, profile, muted, seen):
+    text = (paper["title"] + " " + paper.get("abstract", "")).lower()
+    direct = bool(re.search(DIRECT, text))
+    niche = bool(re.search(SURFACE, text))
+    chemistry = bool(re.search(CHEMISTRY, text))
+    tag = paper["tag"]
+    authored = paper.get("kind") == "已校读"
+    authors = [a.strip().lower() for a in re.split("[,，;；]", profile["authors"]) if a.strip()]
+    author = any(a in paper.get("authors", "").lower() for a in authors)
+    profile_words = set(re.findall(r"[a-zA-Z][a-zA-Z0-9-]{2,}", (profile["problem"] + " " + profile["methods"]).lower()))
+    personal = author or any(word in text for word in profile_words)
+    recency = 0
+    if paper.get("updated"):
+        recency = max(0, 21 - (date.fromisoformat(TODAY()) - date.fromisoformat(paper["updated"])).days) / 8
+    points = [min(5, 2 + int(direct or chemistry) + int(niche) + int(personal)),
+              4 if tag in PLAYBOOKS else 2,
+              5 if authored and paper["track"] == "主会" else 4 if authored else 3,
+              5 if tag in {"势能面诊断", "风险校准", "跨域基准"} else 3]
+    total = sum(weight * point for weight, point in zip(profile["weights"], points))
+    return points, total + recency + 7 * author - 14 * (tag in muted) - 100 * (paper["id"] in seen)
+
+
+def edition(profile_id, day=None, create=True):
+    day = day or TODAY()
+    with closing(connect()) as db:
+        row = db.execute("SELECT ids FROM editions WHERE profile=? AND day=?", (profile_id, day)).fetchone()
+        if row or not create:
+            return json.loads(row["ids"]) if row else []
+        profile = json.loads(db.execute("SELECT value FROM profiles WHERE id=?", (profile_id,)).fetchone()[0])
+        seen = {paper for row in db.execute("SELECT ids FROM editions WHERE profile=? AND day>=? AND day<?",
+            (profile_id, (date.fromisoformat(day) - timedelta(days=6)).isoformat(), day)) for paper in json.loads(row[0])}
+        muted = {row[0] for row in db.execute("SELECT tag FROM feedback WHERE profile=?", (profile_id,))}
+        available = [paper for paper in catalog(db) if allowed(paper, profile)]
+    ranked = sorted(available, key=lambda p: (-score(p, profile, muted, seen)[1], p["id"]))
+    shortlist = [paper for paper in ranked if paper.get("evidence")]
+    attempts = 0
+    for paper in ranked:
+        if paper.get("evidence") or paper["id"] in seen or paper["tag"] not in PLAYBOOKS or not (paper.get("abstract") or paper.get("pdf")):
+            continue
+        if attempts == 3:
+            break
+        attempts += 1
+        result = enrich(paper)
+        if result:
+            shortlist.append(result)
+    shortlist.sort(key=lambda p: (-score(p, profile, muted, seen)[1], p["id"]))
+    picks = []
+    for role in ROLES:
+        remaining = [p for p in shortlist if p["id"] not in picks]
+        match = next((p for p in remaining if p["role"] == role and p["id"] not in seen), None)
+        if not match:
+            match = next((p for p in remaining if p["id"] not in seen), None)
+        if not match and remaining:
+            match = remaining[0]
+        if match:
+            picks.append(match["id"])
+    if not picks:
+        return []
+    with closing(connect()) as db, db:
+        db.execute("INSERT OR IGNORE INTO editions VALUES (?, ?, ?)", (day, profile_id, dump(picks)))
+        return json.loads(db.execute("SELECT ids FROM editions WHERE day=? AND profile=?", (day, profile_id)).fetchone()[0])
