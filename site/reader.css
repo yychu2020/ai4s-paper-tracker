@@ -166,6 +166,9 @@ select { appearance:none; padding-right:2.25em; background-image:linear-gradient
 .collection-rule { padding:16px; background:#f8fbff; }
 .collection-rule p { margin:7px 0 10px; font-size:.88rem; }
 .collection-rule form { display:grid; gap:10px; }
+.collection-affiliation-settings { border-bottom:1px solid #dce7f2; padding-bottom:12px; margin-bottom:14px; }
+.collection-rule .auto-affiliation-switch { display:flex; align-items:center; gap:8px; margin-top:9px; }
+.auto-affiliation-switch input { min-width:0; margin:0; accent-color:#315f94; }
 .collection-main .loading { padding:14px 16px; }
 .export-dialog { width:min(720px,calc(100% - 24px)); max-height:90vh; overflow:auto; border:1px solid #d3e0ee; border-radius:14px; padding:18px; color:#224262; background:white; box-shadow:0 16px 68px #18395344; }
 .export-dialog::backdrop { background:#20365288; }

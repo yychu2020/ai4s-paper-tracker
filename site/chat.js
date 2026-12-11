@@ -317,6 +317,7 @@ connection?.addEventListener('submit',event=>{
     connectionValue={mode,key,model,endpoint,remember};
     try {if(remember) sessionStorage.setItem(STORAGE,JSON.stringify(connectionValue)); else sessionStorage.removeItem(STORAGE);}
     catch {}
+    document.dispatchEvent(new Event('paper-api-connected'));
     const onSave=connectionCallback;
     if (onSave) {
       connectionCallback=undefined;

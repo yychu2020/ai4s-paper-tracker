@@ -14,7 +14,14 @@ const myRatings = new Map();
 const ratings = Array.from({length:10},(_,i)=>String(i+1));
 const affiliationWork=new Map();
 const affiliationMessages=new Map();
-let affiliationQueue;
+const autoAffiliationPreference='ai4s-auto-affiliations-v1';
+const autoAffiliationOutcomes=new Map();
+let affiliationQueue, autoAffiliationActive='', autoAffiliationRunning=false;
+
+function autoAffiliationsEnabled() {
+  try {return localStorage.getItem(autoAffiliationPreference)==='on';}
+  catch {return false;}
+}
 let feed, papers = new Map(), catalog = [];
 let shown = 25, query = '', pickedVenue = '', pickedTopic = '', pickedGrade = '', conferenceOnly = false;
 const gnnLabels={potential:'GNN · 原子间势',transfer:'GNN · 可迁移图方法'};
@@ -334,7 +341,13 @@ function renderCollection() {
     '<label>排序<select id="personal-order">'+options([['saved','最近加入'],['published','最近上线'],
       ['relevance','相关性从高到低']],personalOrder,'默认顺序')+'</select></label>'+
     '</div><div class="collection-list-count" id="collection-count"></div><div id="collection-list"></div></section>'+
-    '<aside class="box collection-rule"><h2>定期收录</h2><p>按研究主题或来源，把最新题录加入文献库。公开目录每日检查更新，打开本站后自动补收。</p>'+
+    '<aside class="box collection-rule"><section class="collection-affiliation-settings" aria-labelledby="auto-affiliation-title">'+
+    '<h2 id="auto-affiliation-title">通讯单位</h2><label class="auto-affiliation-switch">'+
+    '<input id="auto-affiliation" type="checkbox" role="switch"'+(autoAffiliationsEnabled()?' checked':'')+'>'+
+    '自动补齐通讯单位</label><p>打开本站时处理重点收藏，未读优先。</p>'+
+    '<p id="auto-affiliation-status" class="secondary" role="status" hidden></p>'+
+    '<button class="button" type="button" data-action="auto-affiliation-connect" hidden>连接智谱继续</button></section>'+
+    '<h2>定期收录</h2><p>按研究主题或来源，把最新题录加入文献库。公开目录每日检查更新，打开本站后自动补收。</p>'+
     '<form id="rule-form"><label>频率<select name="frequency">'+options([['daily','每天'],['weekly','每周']],rule.frequency,'关闭自动收录')+'</select></label>'+
     '<label>主题<select name="topic">'+options(feed?.topics||[],rule.topic,'全部主题')+'</select></label>'+
     '<label>来源<select name="venue">'+options(venues,rule.venue,'全部来源')+'</select></label>'+
@@ -343,6 +356,7 @@ function renderCollection() {
     action('collect','收录当前匹配','','')+'</div></form>'+
     '<p class="secondary">'+(rule.lastRun?'上次收录 '+escape(rule.lastDay)+' · 新增 '+Number(rule.lastCount||0)+' 篇':'自动收录保存题录，可从论文行打开已归档的 PDF。')+'</p></aside></div>'+footer();
   updateCollection();
+  updateAutoAffiliationStatus();
 }
 
 async function collect({manual=false,batch=false,settings=rule}={}) {
@@ -492,7 +506,7 @@ async function resolveAffiliation(paper,{uploaded}={}) {
       result.status==='confirmed'?'已保存通讯作者、单位和来源。':
       result.status==='institutions'?'已保存原文署名单位。通讯关系待核实。':'已完成核对，原文片段中缺少明确的通讯标记。';
     affiliationMessages.set(paper.id,message);
-    return {needsAPI:outcome.needsAPI,status:result.status,message};
+    return {needsAPI:outcome.needsAPI,needsPDF:outcome.needsPDF,status:result.status,message};
   } catch (error) {
     const message=error.message||'解析暂时失败，请重试。';
     affiliationMessages.set(paper.id,message);
@@ -500,6 +514,8 @@ async function resolveAffiliation(paper,{uploaded}={}) {
   } finally {
     affiliationWork.delete(paper.id);
     refreshAffiliation(paper);
+    updateAutoAffiliationStatus();
+    runAutoAffiliations();
   }
 }
 
@@ -521,7 +537,7 @@ function showAffiliationQueue(task,index=task.index) {
 }
 
 async function runAffiliationQueue(task) {
-  if (affiliationQueue) {queueNotice('已有一批论文正在解析。');return;}
+  if (affiliationQueue||autoAffiliationActive) {queueNotice('已有一批论文正在解析。');return;}
   affiliationQueue=task;
   showAffiliationQueue(task);
   try {
@@ -542,6 +558,7 @@ async function runAffiliationQueue(task) {
     affiliationQueue=undefined;
     const button=document.querySelector('button[data-action="'+task.action+'"]');
     if (button) {button.disabled=false;button.textContent=task.label;}
+    runAutoAffiliations();
   }
 }
 
@@ -549,6 +566,69 @@ function startAffiliationQueue(papers,action,label) {
   const items=papers.filter(Boolean).filter(paper=>activeAffiliation(paper).status!=='confirmed');
   if (!items.length) {notice('这组论文中没有待补的通讯作者单位。');return;}
   runAffiliationQueue({items,action,label,index:0,confirmed:0,institutions:0});
+}
+
+function priorityAffiliationPapers() {
+  return savedGroups().filter(({entry})=>entry.priority).sort((a,b)=>
+    Number((a.entry.status||'unread')!=='unread')-Number((b.entry.status||'unread')!=='unread'))
+    .map(({paper})=>paper);
+}
+
+function pendingAutoAffiliations() {
+  return priorityAffiliationPapers().filter(paper=>activeAffiliation(paper).status!=='confirmed');
+}
+
+function updateAutoAffiliationStatus() {
+  const checkbox=document.querySelector('#auto-affiliation');
+  if (!checkbox) return;
+  const enabled=autoAffiliationsEnabled();
+  checkbox.checked=enabled;
+  const status=document.querySelector('#auto-affiliation-status');
+  const connect=document.querySelector('[data-action=auto-affiliation-connect]');
+  const pending=enabled?pendingAutoAffiliations():[];
+  const counts={queued:0,api:0,pdf:0,failed:0,checked:0};
+  for (const paper of pending) counts[autoAffiliationOutcomes.get(paper.id)||'queued']++;
+  status.hidden=!enabled;
+  connect.hidden=!counts.api;
+  if (!enabled) return;
+  const parts=[];
+  if (autoAffiliationActive) parts.push('正在核对 1 篇');
+  if (counts.queued>Number(Boolean(autoAffiliationActive))) parts.push('排队 '+(counts.queued-Number(Boolean(autoAffiliationActive)))+' 篇');
+  if (counts.api) parts.push(counts.api+' 篇待连接 API');
+  if (counts.pdf) parts.push(counts.pdf+' 篇待补 PDF');
+  if (counts.failed) parts.push(counts.failed+' 篇可在详情重试');
+  if (counts.checked) parts.push(counts.checked+' 篇的通讯关系待核实');
+  status.textContent=parts.join(' · ')||'重点收藏中的通讯单位已补齐。';
+}
+
+async function runAutoAffiliations() {
+  if (!autoAffiliationsEnabled()||autoAffiliationRunning||affiliationQueue) return;
+  autoAffiliationRunning=true;
+  const drain=async()=>{
+    while (autoAffiliationsEnabled()&&!affiliationQueue) {
+      const next=pendingAutoAffiliations().find(paper=>
+        !autoAffiliationOutcomes.has(paper.id)&&!affiliationWork.has(paper.id));
+      if (!next) break;
+      autoAffiliationActive=next.id;
+      updateAutoAffiliationStatus();
+      const outcome=await resolveAffiliation(next);
+      if (outcome.status==='confirmed') autoAffiliationOutcomes.delete(next.id);
+      else autoAffiliationOutcomes.set(next.id,outcome.needsAPI?'api':outcome.needsPDF?'pdf':
+        outcome.status==='failed'?'failed':'checked');
+      autoAffiliationActive='';
+      updateAutoAffiliationStatus();
+    }
+  };
+  try {
+    if (navigator.locks) await navigator.locks.request(autoAffiliationPreference,drain);
+    else await drain();
+  } catch (error) {
+    notice(error.message||'自动核对暂时中断。');
+  } finally {
+    autoAffiliationActive='';
+    autoAffiliationRunning=false;
+    updateAutoAffiliationStatus();
+  }
 }
 
 function chooseAffiliationPDF(paper) {
@@ -562,6 +642,7 @@ function chooseAffiliationPDF(paper) {
       const target=old&&old.id!==paper.id?{...paper,id:old.id}:paper;
       personal.set(target.id,await savePDF(target,file));
       await parseOne(paper,{uploaded:file});
+      updateAutoAffiliationStatus();
     } catch (error) {notice(error.message||'无法读取此 PDF。');}
   };
   input.click();
@@ -652,6 +733,17 @@ view.addEventListener('change',event=>{
     }).catch(error=>notice(error.message));
     return;
   }
+  if (id==='auto-affiliation') {
+    try {
+      localStorage.setItem(autoAffiliationPreference,event.target.checked?'on':'off');
+      updateAutoAffiliationStatus();
+      runAutoAffiliations();
+    } catch {
+      updateAutoAffiliationStatus();
+      notice('当前浏览器无法保存自动补齐开关。');
+    }
+    return;
+  }
   if(id.startsWith('personal-')&&id!=='personal-query') {
     if(id==='personal-venue') personalVenue=value;
     else if(id==='personal-grade') personalGrade=value;
@@ -716,10 +808,9 @@ view.addEventListener('click',async event=>{
     startAffiliationQueue(feed.editions[id].map(record),job,'补齐推荐单位');return;
   }
   if(job==='priority-affiliations') {
-    const entries=savedGroups().filter(({entry})=>entry.priority).sort((a,b)=>
-      Number((a.entry.status||'unread')!=='unread')-Number((b.entry.status||'unread')!=='unread'));
-    startAffiliationQueue(entries.map(({paper})=>paper),job,'解析重点收藏单位');return;
+    startAffiliationQueue(priorityAffiliationPapers(),job,'解析重点收藏单位');return;
   }
+  if(job==='auto-affiliation-connect') {connectPaperAPI();return;}
   if(job==='export-paper' && paper) {showExport(title(paper),[paper]);return;}
   if(job==='export-collection') {
     const rows=selected.size?savedGroups().filter(({entry})=>selected.has(entry.id)):collectionRows();
@@ -752,7 +843,10 @@ view.addEventListener('click',async event=>{
       const saved=savedFor(paper);
       const entry=await togglePriority(saved&&saved.id!==paper.id?{...paper,id:saved.id}:paper);
       personal.set(entry.id,entry);
-      notice(entry.priority?'已加入文献库并标为重点待读。':'已取消重点收藏。');
+      autoAffiliationOutcomes.delete(paper.id);
+      notice(entry.priority?(autoAffiliationsEnabled()&&activeAffiliation(paper).status!=='confirmed'?
+        '已标为重点收藏，通讯单位已加入核对队列。':'已加入文献库并标为重点待读。'):'已取消重点收藏。');
+      runAutoAffiliations();
       if (document.querySelector('#library-list')) updateLibrary();
       else render();
     } else if(job==='remove') {
@@ -778,6 +872,25 @@ view.addEventListener('click',async event=>{
     }
   }catch(error){notice(error.message||'浏览器未能完成操作。');}
   finally{button.disabled=false;}
+});
+
+document.addEventListener('paper-api-connected',()=>{
+  for (const [id,status] of autoAffiliationOutcomes) {
+    if (status==='api'||status==='failed') autoAffiliationOutcomes.delete(id);
+  }
+  runAutoAffiliations();
+});
+window.addEventListener('online',()=>{
+  for (const [id,status] of autoAffiliationOutcomes) {
+    if (status==='failed') autoAffiliationOutcomes.delete(id);
+  }
+  runAutoAffiliations();
+});
+window.addEventListener('storage',event=>{
+  if (event.key===autoAffiliationPreference) {
+    updateAutoAffiliationStatus();
+    runAutoAffiliations();
+  }
 });
 
 window.addEventListener('hashchange',()=>{
@@ -845,9 +958,11 @@ async function loadFeed() {
 loadFeed().then(async()=>{
   await savedRequest;
   render();
+  runAutoAffiliations();
   await collect();
 }).catch(async()=>{
   await savedRequest;
+  runAutoAffiliations();
   if(location.hash==='#collection'||location.hash.startsWith('#paper/')) {render();return;}
   view.innerHTML='<p class="loading">暂时无法载入清单。<a class="under" href="#collection">打开我的文献库</a></p>';
 });
