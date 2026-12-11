@@ -1,0 +1,109 @@
+{
+  "day": "2026-12-11",
+  "cards": [
+    {
+      "id": "bsct",
+      "zh": "从评估到设计：用势能面平滑性改进原子势",
+      "title": "From Evaluation to Design: Using Potential Energy Surface Smoothness Metrics to Guide ML Interatomic Potential Architectures",
+      "venue": "ICML",
+      "year": 2026,
+      "track": "主会",
+      "tag": "势能面诊断",
+      "role": "精读",
+      "authors": "Ryan Liu, Eric Qu, Tobias Kreiman, Samuel M Blau, Aditi S. Krishnapriyan",
+      "place": "§3、图 1",
+      "kind": "已校读",
+      "fact": "论文以受控键长扫描暴露静态能量与力误差可能掩盖的势能面不连续、伪极小值及异常力。",
+      "transfer": "借用一维扫描诊断，判断你的势在成键、断键或邻居变化附近是否出现伪峰。",
+      "caveat": "原文的键长扫描和 MD 证据无法直接给出周期表面上的反应势垒误差。",
+      "experiment": "冻结现有 MLIP。选两条完全留出的 NEB 路径，在最高能量图像附近沿反应键取 7–11 个插值构型，画能量及投影力曲线。先与路径既有 DFT 图像比较，只在可疑点补 2–3 个 DFT 单点。记录伪极值、势垒误差与推理耗时。",
+      "decision": "若异常只在邻居变化时出现，再以相同截断半径比较平滑包络；若没有重复出现的异常，保留现有势并记录。",
+      "discovered": "",
+      "related": [
+        "hetcat",
+        "mace"
+      ],
+      "url": "https://proceedings.mlr.press/v306/liu26df.html",
+      "pdf": "https://arxiv.org/pdf/2602.04861",
+      "evidence": "https://arxiv.org/html/2602.04861v2#S3",
+      "arxiv": "2602.04861",
+      "topics": [
+        "原子势与等变图网络",
+        "数据集与基准"
+      ],
+      "ccf": {
+        "grade": "A",
+        "edition": "第七版",
+        "url": "https://www.ccf.org.cn/Academic_Evaluation/AI/"
+      }
+    },
+    {
+      "id": "skmd",
+      "zh": "Stein 核分子动力学用于原子势主动学习",
+      "title": "Stein Kernelized Molecular Dynamics for Active Learning of Interatomic Potentials",
+      "venue": "NeurIPS",
+      "year": 2026,
+      "track": "会议程序 · 轨道待核实",
+      "tag": "风险校准",
+      "role": "跨领域",
+      "authors": "Joanna Zou; Fraser Birks; Dallas Foster; Youssef Marzouk",
+      "place": "§5.2、图 3 和补充材料 B.2",
+      "kind": "已校读",
+      "fact": "论文结合 Stein 粒子方法与分子动力学采样，对丙氨酸二肽做了 MACE 主动微调，并与普通和升温 MD 比较。",
+      "transfer": "借用去冗余候选选择，在相同 DFT 次数下增加对反应坐标中段构型的覆盖。",
+      "caveat": "表面扩胞、固定层和周期镜像都会影响核距离。分子基准也无法回答加入高能结构是否改善表面反应势垒。",
+      "experiment": "先用现成轨迹做离线试验。用反应键长与局域距离定义候选距离，从训练组挑相同数量的多样样本和等间隔样本。用各自子集微调同一基础势，并在两条完整留出路径比较力与势垒。",
+      "decision": "若多样采样收益超过重采样方差，再投入生成新轨迹。",
+      "discovered": "",
+      "related": [
+        "risk",
+        "fine"
+      ],
+      "url": "https://neurips.cc/virtual/2026/poster/152842",
+      "pdf": "https://arxiv.org/pdf/2606.04100",
+      "evidence": "https://arxiv.org/html/2606.04100v1#S5.SS2",
+      "arxiv": "2606.04100",
+      "topics": [
+        "增强采样",
+        "主动学习与不确定性",
+        "原子势与等变图网络"
+      ]
+    },
+    {
+      "id": "diffcsp",
+      "zh": "DiffCSP：用联合等变扩散生成周期晶体",
+      "title": "Crystal Structure Prediction by Joint Equivariant Diffusion",
+      "venue": "NeurIPS",
+      "year": 2023,
+      "track": "主会",
+      "tag": "生成式扩散",
+      "role": "观察",
+      "authors": "Rui Jiao; Wenbing Huang; Peijia Lin; Jiaqi Han; Pin Chen; Yutong Lu; Yang Liu",
+      "place": "§3.2、图 2（PDF 第 4 页）",
+      "kind": "已校读",
+      "fact": "模型在给定组成时联合生成晶格与分数坐标，并利用周期等变去噪处理晶体对称性。",
+      "transfer": "借鉴分数坐标与周期等变表示，尝试把生成器限制为只提出已知 slab 上的吸附构型。",
+      "caveat": "晶体结构生成和固定 slab 上的吸附物布置涉及不同的约束，生成构型需要弛豫和去重。",
+      "experiment": "选一个吸附物和两个固定表面，每个表面生成 20 个候选，与 20 个随机位点和朝向对照。两组用同一 MLIP 弛豫并按周期对称性去重。比较有效构型比例、DFT 已知位点覆盖及每个有效构型的耗时。",
+      "decision": "若生成法提高了低能位点覆盖，对两组各取 2 个未覆盖的候选做 DFT 单点核实。",
+      "discovered": "",
+      "related": [
+        "adsnet",
+        "egnn"
+      ],
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/38b787fc530d0b31825827e2cc306656-Abstract.html",
+      "pdf": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf",
+      "evidence": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf#page=4",
+      "arxiv": "2309.04475",
+      "topics": [
+        "生成式扩散",
+        "材料与分子逆向设计"
+      ],
+      "ccf": {
+        "grade": "A",
+        "edition": "第七版",
+        "url": "https://www.ccf.org.cn/Academic_Evaluation/AI/"
+      }
+    }
+  ]
+}
