@@ -31,6 +31,25 @@
         "原子势与等变图网络",
         "数据集与基准"
       ],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-11",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用受控键长扫描（Bond Smoothness and Characterization Test, BSCT）作为低成本的势能面（PES）平滑度指标，定义力平滑度偏差（FSD）以关联分子动力学（MD）稳定性，作为物理可靠性的早期指示。通过键长扫描暴露静态能量与力误差可能掩盖的PES不连续、伪极小值及异常力，并作为“循环内”诊断工具指导模型架构设计。",
+        "transfer": "迁移建议为将BSCT作为验证指标和架构设计指南，通过针对性修改（如可微分k近邻（Diff-kNN）算法、可控高斯展宽、温度控制注意力）系统提升模型物理合理性，适用于评估和开发机器学习原子间势（MLIP）。",
+        "validation": "验证方案以BSCT为指标，基线为标准MLIP基准（如OMol25排行榜），变量为模型设计选择（如Diff-kNN、高斯展宽、注意力机制），指标为FSD与MD稳定性关联性，优先使用既有参考数据（如DFT参考PES、OMol25排行榜）。",
+        "limits": "限制包括BSCT作为1D探针，可能无法完全覆盖高维PES的复杂性；标准kNN算法的非可微分性需通过Diff-kNN解决，但可能引入额外计算开销；模型改进需针对性修改，可能不适用于所有MLIP架构。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2602.04861#page=2"
+          },
+          {
+            "label": "原文 PDF 第 5 页",
+            "url": "https://arxiv.org/pdf/2602.04861#page=5"
+          }
+        ]
+      },
       "ccf": {
         "grade": "A",
         "edition": "第七版",
@@ -66,8 +85,28 @@
       "topics": [
         "增强采样",
         "主动学习与不确定性",
+        "多尺度模拟与自由能",
         "原子势与等变图网络"
-      ]
+      ],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-11",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "结合 Stein 粒子方法与分子动力学采样，提出 Stein kernelized molecular dynamics (SKMD) 方法，用于主动学习分子间势能。对丙氨酸二肽进行 MACE 主动微调，并与普通分子动力学（MD）和升温 MD 比较。",
+        "transfer": "迁移建议：将 SKMD 方法应用于其他分子体系（如更复杂的有机分子或材料体系），结合不同机器学习势能模型（如 NequIP、Allegro）进行主动学习，探索其在不同体系中的适用性。",
+        "validation": "验证方案：变量为分子动力学采样方法（SKMD、普通 MD、升温 MD）；基线为普通 MD 和升温 MD；指标为模型在测试集上的势能和力预测误差（如均方误差）。使用丙氨酸二肽的既有参考数据（如 DFT 计算结果）作为验证依据。",
+        "limits": "限制：当前研究仅针对丙氨酸二肽体系，未验证 SKMD 在更复杂体系（如蛋白质、材料）中的有效性；未明确 SKMD 计算效率与普通 MD 的对比；未讨论 SKMD 对不同机器学习势能模型的普适性。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2606.04100#page=2"
+          },
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://arxiv.org/pdf/2606.04100#page=3"
+          }
+        ]
+      }
     },
     {
       "id": "diffcsp",
@@ -99,6 +138,25 @@
         "生成式扩散",
         "材料与分子逆向设计"
       ],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-11",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "模型在给定组成时联合生成晶格与分数坐标，利用周期等变去噪处理晶体对称性，通过引入傅里叶变换实现分数坐标的周期不变性，以等变图神经网络为骨干结构，结合扩散模型的正向加噪与反向去噪过程生成晶体结构。",
+        "transfer": "迁移建议为将周期等变扩散模型应用于其他周期性材料（如二维材料、准晶）的结构预测，通过调整分数坐标的周期性处理方式适配不同维度或对称性体系。",
+        "validation": "验证方案：变量为不同组成的晶体（如二元、三元化合物），基线为既有晶体结构数据库（如Materials Project）中的已知结构，指标为生成结构的晶格参数与分数坐标与基线数据的均方根误差（RMSE）。",
+        "limits": "限制为模型依赖分数坐标的周期性假设，对非周期性或复杂对称性（如螺旋对称）材料的适应性有限；生成过程需迭代去噪，计算效率较低，难以处理大规模晶体结构。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 4 页",
+            "url": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf#page=4"
+          },
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf#page=3"
+          }
+        ]
+      },
       "ccf": {
         "grade": "A",
         "edition": "第七版",
