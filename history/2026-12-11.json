@@ -19,6 +19,10 @@
       "experiment": "冻结现有 MLIP。选两条完全留出的 NEB 路径，在最高能量图像附近沿反应键取 7–11 个插值构型，画能量及投影力曲线。先与路径既有 DFT 图像比较，只在可疑点补 2–3 个 DFT 单点。记录伪极值、势垒误差与推理耗时。",
       "decision": "若异常只在邻居变化时出现，再以相同截断半径比较平滑包络；若没有重复出现的异常，保留现有势并记录。",
       "discovered": "",
+      "published": "2026-09-29",
+      "date_label": "PMLR 论文集上线",
+      "arxiv_published": "2026-02-04",
+      "arxiv_updated": "2026-05-29",
       "related": [
         "hetcat",
         "mace"
@@ -26,6 +30,7 @@
       "url": "https://proceedings.mlr.press/v306/liu26df.html",
       "pdf": "https://arxiv.org/pdf/2602.04861",
       "evidence": "https://arxiv.org/html/2602.04861v2#S3",
+      "date_url": "https://proceedings.mlr.press/v306/",
       "arxiv": "2602.04861",
       "topics": [
         "原子势与等变图网络",
@@ -55,6 +60,21 @@
         "grade": "A",
         "edition": "CCF 2026 第七版",
         "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      },
+      "archive": {
+        "name": "pmlr-v306-liu26df.pdf",
+        "title": "From Evaluation to Design: Using Potential Energy Surface Smoothness Metrics to Guide ML Interatomic Potential Architectures",
+        "authors": "Ryan Liu; Eric Qu; Tobias Kreiman; Samuel M Blau; Aditi S. Krishnapriyan",
+        "source": "https://proceedings.mlr.press/v306/liu26df.html",
+        "original_pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/liu26df/liu26df.pdf",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "license_source": "https://proceedings.mlr.press/pmlr-license-agreement.html",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/pmlr-v306-liu26df.pdf",
+        "sha256": "b31ea149a59d3c1b292fbd339cb874301dc45cdf3ee86d893bf9cbbf5ab6121b",
+        "size": 6411387,
+        "archived": "2026-12-11",
+        "changes": "None"
       }
     },
     {
@@ -75,6 +95,8 @@
       "experiment": "先用现成轨迹做离线试验。用反应键长与局域距离定义候选距离，从训练组挑相同数量的多样样本和等间隔样本。用各自子集微调同一基础势，并在两条完整留出路径比较力与势垒。",
       "decision": "若多样采样收益超过重采样方差，再投入生成新轨迹。",
       "discovered": "",
+      "arxiv_published": "2026-06-02",
+      "arxiv_updated": "2026-11-17",
       "related": [
         "risk",
         "fine"
@@ -82,12 +104,13 @@
       "url": "https://neurips.cc/virtual/2026/poster/152842",
       "pdf": "https://arxiv.org/pdf/2606.04100",
       "evidence": "https://arxiv.org/html/2606.04100v1#S5.SS2",
+      "date_url": "",
       "arxiv": "2606.04100",
       "topics": [
-        "增强采样",
-        "主动学习与不确定性",
         "多尺度模拟与自由能",
-        "原子势与等变图网络"
+        "增强采样",
+        "原子势与等变图网络",
+        "主动学习与不确定性"
       ],
       "ai": {
         "model": "glm-4.6v",
@@ -113,6 +136,21 @@
         "grade": "A",
         "edition": "CCF 2026 第七版",
         "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      },
+      "archive": {
+        "name": "arxiv-2606.04100v2.pdf",
+        "title": "Stein Kernelized Molecular Dynamics for Active Learning of Interatomic Potentials",
+        "authors": "Joanna Zou; Fraser Birks; Dallas Foster; Youssef Marzouk",
+        "source": "https://arxiv.org/html/2606.04100v2",
+        "original_pdf": "https://arxiv.org/pdf/2606.04100v2",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "license_source": "https://arxiv.org/html/2606.04100v2",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2606.04100v2.pdf",
+        "sha256": "5678e10a4591abb8f40b35a23e9ee0bf17c7f1ead4aa41fc9ddf63e46439dac9",
+        "size": 7399701,
+        "archived": "2026-12-11",
+        "changes": "None"
       }
     },
     {
@@ -133,6 +171,8 @@
       "experiment": "选一个吸附物和两个固定表面，每个表面生成 20 个候选，与 20 个随机位点和朝向对照。两组用同一 MLIP 弛豫并按周期对称性去重。比较有效构型比例、DFT 已知位点覆盖及每个有效构型的耗时。",
       "decision": "若生成法提高了低能位点覆盖，对两组各取 2 个未覆盖的候选做 DFT 单点核实。",
       "discovered": "",
+      "arxiv_published": "2023-07-30",
+      "arxiv_updated": "2024-03-07",
       "related": [
         "adsnet",
         "egnn"
@@ -140,6 +180,7 @@
       "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/38b787fc530d0b31825827e2cc306656-Abstract.html",
       "pdf": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf",
       "evidence": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf#page=4",
+      "date_url": "",
       "arxiv": "2309.04475",
       "topics": [
         "生成式扩散",
@@ -169,6 +210,21 @@
         "grade": "A",
         "edition": "CCF 2026 第七版",
         "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      },
+      "archive": {
+        "name": "arxiv-2309.04475v2.pdf",
+        "title": "Crystal Structure Prediction by Joint Equivariant Diffusion",
+        "authors": "Rui Jiao; Wenbing Huang; Peijia Lin; Jiaqi Han; Pin Chen; Yutong Lu; Yang Liu",
+        "source": "https://arxiv.org/html/2309.04475v2",
+        "original_pdf": "https://arxiv.org/pdf/2309.04475v2",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "license_source": "https://arxiv.org/html/2309.04475v2",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2309.04475v2.pdf",
+        "sha256": "a468f3e7b82c3654bba025bbe2c1a32e87bc5584578ab9fb2bb3afdd2daec5af",
+        "size": 6970546,
+        "archived": "2026-12-11",
+        "changes": "None"
       }
     }
   ]
