@@ -9,6 +9,8 @@ import time
 import unicodedata
 import urllib.parse as url
 import urllib.request as http
+from email.utils import parsedate_to_datetime
+from urllib.error import HTTPError
 import xml.etree.ElementTree as ET
 from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
@@ -175,7 +177,11 @@ def backfill_publication(papers):
     ids = sorted({arxiv_id(p.get("arxiv")) for p in pending
                   if (p.get("evidence") or p.get("featured_gnn")) and not p.get("arxiv_published")} - {""})[:70]
     metadata = {}
-    if ids:
+    with closing(connect()) as db:
+        row = db.execute("SELECT value FROM sources WHERE name='arXiv'").fetchone()
+        state = json.loads(row[0]) if row else {}
+    used_rss = state.get("checked") == TODAY() and bool(state.get("mode"))
+    if ids and not used_rss:
         try:
             metadata = {p["arxiv"]: p for p in arxiv(ident=",".join(ids))}
         except (OSError, ValueError, ET.ParseError) as exc:
@@ -424,15 +430,45 @@ def put(db, incoming):
     return merged
 
 
+def arxiv_rss():
+    address = "https://rss.arxiv.org/rss/cs.LG+cs.AI+physics.chem-ph+physics.comp-ph+cond-mat.mtrl-sci"
+    rss = ET.fromstring(get_bytes(address, 12_000_000))
+    channel = rss.find("channel")
+    if channel is None:
+        raise ValueError("arXiv RSS response has no channel")
+    for item in channel.findall("item"):
+        title = clean(item.findtext("title", ""))
+        address = item.findtext("link", "")
+        ident = arxiv_id(address)
+        if not ident or not title:
+            continue
+        try:
+            announced = parsedate_to_datetime(item.findtext("pubDate", "")).date().isoformat()
+        except (TypeError, ValueError):
+            announced = ""
+        description = clean(item.findtext("description", ""))
+        if "Abstract:" in description:
+            description = description.split("Abstract:", 1)[1].strip()
+        author = item.findtext("{http://purl.org/dc/elements/1.1/}creator", "")
+        version_match = ARXIV.search(item.findtext("guid", ""))
+        version = version_match.group() if version_match and arxiv_id(version_match.group()) == ident else ""
+        yield dict(id="ax-" + ident.replace("/", "-"), title=title, venue="arXiv",
+                   year=2000+int(ident[:2]) if ident[0].isdigit() else int(announced[:4] or TODAY()[:4]),
+                   track="预印本", url="https://arxiv.org/abs/" + ident,
+                   pdf="https://arxiv.org/pdf/" + (version or ident), arxiv=ident, version=version, announced=announced,
+                   abstract=description, authors=clean(author), source_status="arXiv RSS")
+
+
+
 def science_arxiv():
     queries = (
+        '((all:"equivariant graph" OR all:"graph neural network" OR all:"message passing" OR all:"graph attention") AND (all:"interatomic potential" OR all:"force field" OR all:atomistic OR all:"conservative forces" OR all:"potential energy surface"))',
+        '((ti:graph OR abs:"graph neural network" OR abs:"message passing") AND (all:oversquashing OR all:"graph rewiring" OR all:"long-range interactions" OR all:"geometric equivariance" OR all:"spherical harmonics" OR all:"higher-order interactions") AND (cat:cs.LG OR cat:cs.AI OR cat:math.MG OR cat:physics.comp-ph))',
         '(all:"interatomic potential" OR all:"atomistic force field" OR all:"surface catalysis" OR all:"transition state" OR all:"enhanced sampling" OR all:"Boltzmann generator")',
         '((all:"diffusion model" OR all:"flow matching" OR all:"normalizing flow" OR all:"inverse design") AND (all:chemistry OR all:molecular OR all:crystal OR all:materials))',
         '((all:"foundation model" OR all:"active learning" OR all:"self-driving laboratory" OR all:"property prediction" OR all:retrosynthesis OR all:"large language model") AND (all:chemistry OR all:molecular OR all:crystal OR all:materials OR all:"electronic structure"))',
         '((all:"quantum chemistry" OR all:"electronic structure" OR all:spectroscopy) AND (cat:cs.LG OR cat:physics.chem-ph OR cat:cond-mat.mtrl-sci))',
         '(all:"AI for science" OR all:AI4S OR all:"scientific machine learning" OR all:"scientific agent" OR all:"scientific reasoning" OR all:"equation discovery" OR all:"scientific multimodal")',
-        '((all:"equivariant graph" OR all:"graph neural network" OR all:"message passing" OR all:"graph attention") AND (all:"interatomic potential" OR all:"force field" OR all:atomistic OR all:"conservative forces" OR all:"potential energy surface"))',
-        '((ti:graph OR abs:"graph neural network" OR abs:"message passing") AND (all:oversquashing OR all:"graph rewiring" OR all:"long-range interactions" OR all:"geometric equivariance" OR all:"spherical harmonics" OR all:"higher-order interactions") AND (cat:cs.LG OR cat:cs.AI OR cat:math.MG OR cat:physics.comp-ph))',
         '((all:"neural operator" OR all:"physics informed" OR all:"diffusion model" OR all:"foundation model") AND (cat:physics.comp-ph OR cat:physics.ao-ph OR cat:cond-mat.mtrl-sci OR cat:math.NA))',
     )
     successful = 0
@@ -444,14 +480,26 @@ def science_arxiv():
             entries = list(arxiv(query))
         except (OSError, ET.ParseError, ValueError) as exc:
             print(f"arXiv search {index + 1}: {exc}", flush=True)
+            if isinstance(exc, HTTPError) and exc.code in (429, 503):
+                break
+            if successful == 0 and index >= 1:
+                break
             continue
         successful += 1
         for paper in entries:
             if paper["id"] not in seen:
                 seen.add(paper["id"])
                 yield paper
-    if not successful:
-        raise ValueError("All arXiv topic queries failed")
+    if successful < len(queries):
+        try:
+            for paper in arxiv_rss():
+                if paper["id"] not in seen:
+                    seen.add(paper["id"])
+                    yield paper
+        except (OSError, ET.ParseError, ValueError) as exc:
+            print(f"arXiv RSS unavailable: {type(exc).__name__}: {exc}", flush=True)
+            if not successful:
+                raise ValueError("Neither arXiv Atom nor the official daily RSS was available") from exc
 
 
 def extended_candidates(venue, year):
@@ -480,14 +528,17 @@ def refresh():
         ]
     for name, provider in providers.items():
         last = status.get(name, {})
-        if (last.get("schema") == 3 and last.get("checked") == TODAY()) or (
-            name != "arXiv" and last.get("schema") == 3 and last.get("ok") and last["checked"] > (date.fromisoformat(TODAY()) - timedelta(days=3)).isoformat()
+        schema = 4 if name == "arXiv" else 3
+        if (last.get("schema") == schema and last.get("checked") == TODAY()) or (
+            name != "arXiv" and last.get("schema") == schema and last.get("ok") and last["checked"] > (date.fromisoformat(TODAY()) - timedelta(days=3)).isoformat()
         ):
             continue
-        state = {"schema": 3, "checked": TODAY(), "ok": False, "kept": last.get("kept", 0), "last_success": last.get("last_success")}
+        state = {"schema": schema, "checked": TODAY(), "ok": False, "kept": last.get("kept", 0), "last_success": last.get("last_success")}
         try:
             papers = []
+            used_rss = False
             for paper in provider():
+                used_rss |= paper.get("source_status") == "arXiv RSS"
                 _, direct = classify(paper)
                 watched = any(name in paper.get("authors", "").casefold() for name in authors)
                 text = (paper["title"] + " " + paper.get("abstract", "")).lower()
@@ -501,6 +552,8 @@ def refresh():
                 for paper in papers:
                     put(db, paper)
             state.update(ok=True, kept=len(papers), last_success=TODAY())
+            if used_rss:
+                state["mode"] = "官方 RSS 补充"
         except Exception as exc:
             state["error"] = type(exc).__name__
             print(f"{name} {state['error']}: {exc}", flush=True)

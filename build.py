@@ -26,7 +26,7 @@ OPEN_DOMAINS = {
 TEXT_FIELDS = (
     "id", "zh", "title", "venue", "year", "track", "tag", "role", "authors", "place",
     "kind", "fact", "transfer", "caveat", "experiment", "decision", "discovered",
-    "published", "date_label", "updated", "arxiv_published", "arxiv_updated", "related", "doi", "zh_source",
+    "published", "date_label", "updated", "announced", "arxiv_published", "arxiv_updated", "related", "doi", "zh_source",
 )
 LINK_FIELDS = ("url", "pdf", "evidence", "date_url")
 FIRST_IDS = ("bsct", "skmd", "diffcsp")
@@ -111,7 +111,7 @@ def build(output, offline, record_history=False):
             if row["name"] not in tracker.VENUES:
                 continue
             value = json.loads(row["value"])
-            statuses[row["name"]] = {key: value.get(key) for key in ("ok", "kept", "checked", "last_success")}
+            statuses[row["name"]] = {key: value.get(key) for key in ("ok", "kept", "checked", "last_success", "mode")}
 
 
     for day, ids in editions.items():
@@ -136,7 +136,7 @@ def build(output, offline, record_history=False):
     for key, note in notes.items():
         raw_papers[key]["ai"] = note
     ordered = sorted(raw_papers.values(), key=lambda p: (
-        max(p.get("updated", "") or "", p.get("published", "") or ""),
+        max(p.get("updated", "") or "", p.get("published", "") or "", p.get("announced", "") or ""),
         p.get("discovered", ""), p.get("year",0), p["id"]), reverse=True)
     by_venue = {name: [] for name in tracker.VENUES}
     for paper in ordered:

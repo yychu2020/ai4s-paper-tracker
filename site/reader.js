@@ -48,6 +48,7 @@ const dateInfo=(p,full=false)=>{
     (full&&label?'<span>'+escape(label)+'</span>':'')+
     (full&&p.arxiv_published&&p.arxiv_published!==date?'<span>arXiv 首发 '+escape(p.arxiv_published)+'</span>':'')+
     (full&&update&&update!==(p.arxiv_published||date)?'<span>arXiv 更新 '+escape(update)+'</span>':'')+
+    (p.announced&&(!date||full)?'<span>arXiv 公告 '+escape(p.announced)+'</span>':'')+
     (p.discovered?'<span>本站收录 '+escape(p.discovered)+'</span>':'')+'</p>';
 };
 const english=p=>p.zh?'<p class="en" lang="en">'+escape(p.title)+(p.zh_source?'<span class="title-source"> · '+(p.zh_source==='GLM'?'AI 译名':'站内译名')+'</span>':'')+'</p>':
@@ -107,7 +108,7 @@ function sources() {
   const fields=Object.entries(feed.venues).map(([name,venue])=>{
     const info=feed.sources[name];
     let status='尚待首次同步';
-    if(info?.ok) status=info.checked+' · '+info.kept+' 篇候选';
+    if(info?.ok) status=info.checked+' · '+info.kept+' 篇候选'+(info.mode?' · '+info.mode:'');
     else if(info?.last_success) status='上次成功 '+info.last_success;
     else if(info) status=info.checked+' · 本次同步失败';
     return '<div><strong>' + link(venue.url,name) + '</strong><p>' + escape(status) + '</p></div>';

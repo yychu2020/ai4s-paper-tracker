@@ -2,7 +2,7 @@
 import re
 
 GNN_TRACKS = {"potential": "GNN · 原子间势", "transfer": "GNN · 可迁移图方法"}
-POTENTIAL = r"\b(?:mlips?|mlffs?)\b|interatomic potent|atomistic potent|(?:atomistic|molecular) force.field|potential energy surface|energy.and.forces|conservative forces"
+POTENTIAL = r"\b(?:mlips?|mlffs?)\b|interatomic potent|atomistic potent|(?:atomistic|molecular|equivariant|machine.learn(?:ing|ed)|neural) force.field|potential energy surface|energy.and.forces|conservative forces"
 STRUCTURE = r"atomistic|interatomic|molecul|crystal|atomic|potential energy|force.field|point.cloud|3D geometr|3D structur"
 GRAPH = r"\bgnns?\b|\bmpnns?\b|(?:graph|geometric|directional|equivariant) (?:neural|network|attention|transformer|learning|representation|message)|message.pass|graph convolu|graph topology|graphtensor"
 MODELS = r"\b(?:nequip|equiformer(?:v[23])?|gemnet|dimenet(?:\+\+)?|painn|esen|escn|scn|so3krates|torchmd.net|graphgps|egnn|segnn|schnet|comenet|visnet|allegro|tensornet|mace|uma|leftnet|e2gnn)\b"
