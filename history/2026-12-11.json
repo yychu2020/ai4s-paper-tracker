@@ -36,6 +36,44 @@
         "原子势与等变图网络",
         "数据集与基准"
       ],
+      "relevance": {
+        "value": 7,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "可作为原子势训练或评测的对照",
+          "触及力误差、势垒、能量一致性或留出泛化等指标"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "confirmed",
+        "corresponding": [
+          {
+            "name": "Ryan Liu",
+            "institutions": [
+              "California Institute of Technology",
+              "University of California, Berkeley"
+            ]
+          },
+          {
+            "name": "Aditi S. Krishnapriyan",
+            "institutions": [
+              "University of California, Berkeley"
+            ]
+          }
+        ],
+        "institutions": [],
+        "url": "https://arxiv.org/html/2602.04861v2",
+        "source": "arXiv v2 作者栏"
+      },
+      "updates": [
+        {
+          "day": "2026-09-29",
+          "labels": [
+            "来源上线"
+          ]
+        }
+      ],
       "gnn_track": "",
       "ai": {
         "model": "glm-4.6v",
@@ -113,6 +151,27 @@
         "原子势与等变图网络",
         "主动学习与不确定性"
       ],
+      "relevance": {
+        "value": 6,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "Center for Computational Science & Engineering, Schwarzman College of Computing, MIT",
+          "Warwick Centre for Predictive Modelling, School of Engineering, University of Warwick",
+          "Machine Learning Molecular Dynamics Group, Max Planck Institute for Polymer Research",
+          "NVIDIA"
+        ],
+        "url": "https://arxiv.org/html/2606.04100v2",
+        "source": "arXiv HTML 作者栏"
+      },
+      "updates": [],
       "gnn_track": "",
       "ai": {
         "model": "glm-4.6v",
@@ -188,6 +247,28 @@
         "生成式扩散",
         "材料与分子逆向设计"
       ],
+      "relevance": {
+        "value": 5,
+        "reasons": [
+          "研究材料、分子或化学体系",
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "Dept. of Comp. Sci. & Tech., Institute for AI, Tsinghua University",
+          "Institute for AIR, Tsinghua University",
+          "Gaoling School of Artificial Intelligence, Renmin University of China",
+          "National Supercomputer Center in GuangzhouSchool of Computer Science and Engineering, Sun Yat-sen University",
+          "Stanford University"
+        ],
+        "url": "https://arxiv.org/html/2309.04475v2",
+        "source": "arXiv HTML 作者栏"
+      },
+      "updates": [],
       "gnn_track": "",
       "ai": {
         "model": "glm-4.6v",
