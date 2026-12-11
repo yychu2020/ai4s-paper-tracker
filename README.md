@@ -1,0 +1,8 @@
+
+# 研图 AI4S · 公开阅读版
+
+跟踪 ICLR、ICML、NeurIPS 和 arXiv，覆盖增强采样、生成式扩散、原子势、反应路径和其他 AI for Chemistry 主题。每日三篇均附原文定位和最小验证。
+
+GitHub Actions 每天在北京时间 07:08 触发采集和 Pages 发布。首日的三篇来自已校读的论文池，后续清单优先使用有原文定位的新增论文。自动整理的阅读卡标记「待校读」。公开期刊快照保存到仓库的 history 目录，供缓存失效时恢复往期清单。
+
+运行 `python build.py --offline` 可用内置题录创建本地静态页面。运行 `python -m http.server 8000 --directory dist` 后可在浏览器查看。去掉 `--offline` 即可同步公开论文源，安装 `pdftotext` 可补充 PDF 阅读位置的提取。
