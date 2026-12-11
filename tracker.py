@@ -154,9 +154,11 @@ def arxiv(search=None, ident=None):
 
 
 def backfill_publication(papers):
-    pending = [p for p in papers if p.get("evidence") and (not p.get("published") or (
-        p.get("arxiv") and not p.get("arxiv_published")))]
-    ids = sorted({arxiv_id(p.get("arxiv")) for p in pending if not p.get("arxiv_published")} - {""})[:70]
+    pending = [p for p in papers if (not p.get("published") and p["venue"] in (
+        "ICML", "UAI", "AISTATS", "ACL", "EMNLP"
+    )) or (p.get("evidence") and p.get("arxiv") and not p.get("arxiv_published"))]
+    ids = sorted({arxiv_id(p.get("arxiv")) for p in pending
+                  if p.get("evidence") and not p.get("arxiv_published")} - {""})[:70]
     metadata = {}
     if ids:
         try:
