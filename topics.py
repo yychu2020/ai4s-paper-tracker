@@ -26,7 +26,7 @@ TOPIC_RULES = {
     "数据集与基准": r"benchmark|evaluation|dataset|leaderboard|out.of.distribution|generalization",
 }
 SCIENCE = r"scientific|ai4s|ai for science|physics|atmospher|climate|theorem|mathematical|equation discovery|hydrolo|microscop"
-CHEMISTRY = r"chemistr|chemical|molecul|atomistic|materials|crystal|cataly|adsor|interatomic|reaction|boltzmann|quantum.chem|spectroscop"
+CHEMISTRY = r"chemistr|chemical|molecul|atomistic|materials|crystal|\bcatalys(?:is|t|ts)\b|\bcatalytic\b|adsor|interatomic|reaction|boltzmann|quantum.chem|spectroscop"
 CURATED_EXTRA = {
     "skmd": ["增强采样", "主动学习与不确定性"],
     "bsct": ["原子势与等变图网络", "数据集与基准"],

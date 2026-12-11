@@ -1,13 +1,14 @@
+
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
-  <meta name="description" content="每天精选三篇 AI for Chemistry 论文，提供原文阅读位置、可迁移方法和最小验证。">
+  <meta name="description" content="每天精选三篇 AI4S 论文，跟踪会议与 CCF 等级，并在本站管理个人 PDF 文献库。">
   <title>研图 AI4S · 每日论文</title>
   <link rel="stylesheet" href="./reader.css">
-  <script defer src="./reader.js"></script>
+  <script type="module" src="./reader.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到阅读清单</a>
@@ -18,15 +19,19 @@
         <a data-route="today" href="#today"><span aria-hidden="true">▤</span> 今日必读</a>
         <a data-route="archive" href="#archive"><span aria-hidden="true">▥</span> 往期清单</a>
         <a data-route="library" href="#library"><span aria-hidden="true">◫</span> 论文目录</a>
+        <a data-route="conferences" href="#conferences"><span aria-hidden="true">⊞</span> 会议 AI4S</a>
+        <a data-route="collection" href="#collection"><span aria-hidden="true">▣</span> 我的文献库</a>
       </nav>
       <div class="rail-bottom">
         <span>当前主题</span>
-        <strong>AI for Chemistry</strong>
+        <strong>AI for Science</strong>
         <small>MLIP · 增强采样 · 生成模型</small>
       </div>
     </aside>
     <main id="main" tabindex="-1">
-      <div id="view" aria-live="polite"><p class="loading">正在读取论文清单…</p></div>
+      <div id="view"><p class="loading">正在读取论文清单…</p></div>
+      <input id="pdf-picker" type="file" accept=".pdf,application/pdf" hidden>
+      <p id="notice" role="status" aria-live="polite" hidden></p>
       <noscript><p>请启用 JavaScript 查看阅读清单。</p></noscript>
     </main>
   </div>

@@ -122,6 +122,10 @@ def add_daily_notes(papers):
             paper TEXT NOT NULL, model TEXT NOT NULL, schema INTEGER NOT NULL, value TEXT NOT NULL,
             PRIMARY KEY(paper,model,schema))""")
         for paper in papers:
+            archived = paper.get("ai")
+            if archived and archived.get("model") == model and all(archived.get(field) for field in FIELDS):
+                notes[paper["id"]] = archived
+                continue
             row = db.execute("SELECT value FROM ai_notes WHERE paper=? AND model=? AND schema=?",
                              (paper["id"], model, SCHEMA)).fetchone()
             if row:

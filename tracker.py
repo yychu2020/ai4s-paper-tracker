@@ -15,11 +15,12 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from topics import CHEMISTRY, SCIENCE, topics_for
+from conferences import CORE, EXTENDED, collect, grading
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / ".public-state"
 CN = timezone(timedelta(hours=8))
-VENUES = ("ICLR", "ICML", "NeurIPS", "arXiv")
+VENUES = (*CORE, *EXTENDED, "arXiv")
 ROLES = ("精读", "跨领域", "观察")
 CCF = "https://www.ccf.org.cn/Academic_Evaluation/AI/"
 TOPICS = {
@@ -243,10 +244,12 @@ def put(db, incoming):
         found = db.execute("SELECT value FROM papers WHERE json_extract(value,'$.arxiv')=?",(incoming["arxiv"],)).fetchall()
     current = [json.loads(row["value"]) for row in found]
     if current:
-        old = max(current, key=lambda x: (x.get("kind") == "已校读", x["venue"] in VENUES[:3]))
+        old = max(current, key=lambda x: (x.get("kind") == "已校读", x["venue"] in (*CORE, *EXTENDED)))
         incoming["id"] = old["id"]
         incoming["discovered"] = old.get("discovered", "")
-        if old["venue"] in VENUES[:3] and incoming["venue"] not in VENUES[:3]:
+        if (old["venue"] in (*CORE, *EXTENDED) and incoming["venue"] not in (*CORE, *EXTENDED)) or (
+            grading(old)["status"] == "ranked" and grading(incoming)["status"] != "ranked"
+        ):
             for key in ("venue", "track", "url", "pdf", "year"):
                 incoming.pop(key, None)
         merged = {**old, **{k: v for k, v in incoming.items() if v not in ("", None)}}
@@ -287,10 +290,22 @@ def science_arxiv():
         raise ValueError("All arXiv topic queries failed")
 
 
+def extended_candidates(venue, year):
+    for published_year in (year, year-1):
+        try:
+            entries=list(collect(venue,published_year,get_bytes))
+            if entries:
+                return entries
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"{venue} {published_year}: {type(exc).__name__}", flush=True)
+    raise ValueError("Conference proceedings unavailable")
+
+
 def refresh():
     year = datetime.now(CN).year
     providers = {"arXiv": science_arxiv}
-    providers.update({venue: lambda venue=venue: conference_candidates(venue, year) for venue in VENUES[:3]})
+    providers.update({venue: lambda venue=venue: conference_candidates(venue, year) for venue in CORE})
+    providers.update({venue: lambda venue=venue: extended_candidates(venue, year) for venue in EXTENDED})
     with closing(connect()) as db:
         # Conference indexes change infrequently. Retry failed providers on the next day.
         status = {row["name"]: json.loads(row["value"]) for row in db.execute("SELECT * FROM sources")}
@@ -309,10 +324,13 @@ def refresh():
         try:
             papers = []
             for paper in provider():
-                tag, direct = classify(paper)
+                _, direct = classify(paper)
                 watched = any(name in paper.get("authors", "").casefold() for name in authors)
                 text = (paper["title"] + " " + paper.get("abstract", "")).lower()
-                if direct or watched or (topics_for(paper) and re.search(CHEMISTRY + "|" + SCIENCE, text)):
+                matches = topics_for(paper)
+                scientific = re.search(CHEMISTRY + "|" + SCIENCE, text)
+                if direct or watched or (matches and scientific):
+                    paper["topics"] = matches
                     papers.append(paper)
             with closing(connect()) as db, db:
                 for paper in papers:

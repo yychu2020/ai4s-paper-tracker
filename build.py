@@ -10,17 +10,19 @@ from urllib.parse import urlsplit
 
 import tracker
 from analysis import add_daily_notes
+from conferences import CCF_HOME, RANKS, grading, source_url
 from topics import TOPIC_RULES, topics_for
 
 ROOT = Path(__file__).resolve().parent
 OPEN_DOMAINS = {
     "arxiv.org", "openreview.net", "proceedings.mlr.press", "proceedings.iclr.cc",
     "proceedings.neurips.cc", "iclr.cc", "icml.cc", "neurips.cc", "raw.githubusercontent.com", "www.nature.com",
+    "aclanthology.org", "openaccess.thecvf.com", "ojs.aaai.org", "ijcai.org", "www.ijcai.org",
 }
 TEXT_FIELDS = (
     "id", "zh", "title", "venue", "year", "track", "tag", "role", "authors", "place",
     "kind", "fact", "transfer", "caveat", "experiment", "decision", "discovered",
-    "published", "updated", "related",
+    "published", "updated", "related", "doi",
 )
 LINK_FIELDS = ("url", "pdf", "evidence")
 FIRST_IDS = ("bsct", "skmd", "diffcsp")
@@ -41,8 +43,7 @@ def public_record(paper):
     if note:
         result["ai"] = {k: note[k] for k in ("model", "date", "basis", "method", "transfer", "validation", "limits")}
         result["ai"]["sources"] = [dict(label=item["label"], url=permitted(item["url"])) for item in note["sources"] if permitted(item["url"])]
-    if result.get("track") == "主会" and result.get("venue") in {"ICML", "NeurIPS"}:
-        result["ccf"] = {"grade": "A", "edition": "第七版", "url": tracker.CCF}
+    result["ccf"] = grading(paper)
     return result
 
 
@@ -104,33 +105,40 @@ def build(output, offline, record_history=False):
     if len(editions.get(today, ())) != 3 or len(set(editions[today])) != 3:
         raise ValueError("Today's edition must contain three different papers.")
     current_cards = [raw_papers[key] for key in editions[today]]
-    notes = add_daily_notes(current_cards) if not offline else {}
-    for key, note in notes.items():
-        raw_papers[key]["ai"] = note
     for filename in sorted((ROOT / "history").glob("????-??-??.json"), reverse=True):
         if filename.stem < cutoff:
             break
         for item in json.loads(filename.read_text(encoding="utf-8")).get("cards", []):
             if item.get("ai") and item["id"] in raw_papers:
                 raw_papers[item["id"]].setdefault("ai", item["ai"])
+    notes = add_daily_notes(current_cards) if not offline else {}
+    for key, note in notes.items():
+        raw_papers[key]["ai"] = note
     cards = {p["id"]: public_record(p) for p in raw_papers.values() if p.get("evidence")}
     for count, ids in enumerate(editions.values()):
         if any(not cards[key].get("evidence") or not cards[key].get("experiment") for key in ids):
             raise ValueError(f"Edition {count + 1} is missing public evidence or an experiment.")
     # Public static exports take only allowlisted bibliographic and editorial fields.
-    recent_topics = sorted(
-        (
-            public_record(p) for p in raw_papers.values()
-            if p.get("discovered", "") >= cutoff and permitted(p.get("url"))
-        ),
-        key=lambda p: (p.get("updated", ""), p.get("discovered", ""), p["id"]),
-        reverse=True,
-    )[:300]
+    ordered = sorted(raw_papers.values(),
+        key=lambda p: (p.get("updated",""),p.get("discovered",""),p.get("year",0),p["id"]), reverse=True)
+    by_venue = {name: [] for name in tracker.VENUES}
+    for paper in ordered:
+        name = paper["venue"]
+        if name not in by_venue or len(by_venue[name]) >= (240 if name == "arXiv" else 85):
+            continue
+        if paper.get("discovered","") >= cutoff and permitted(paper.get("url")):
+            by_venue[name].append(public_record(paper))
+    recent_topics=[paper for group in by_venue.values() for paper in group]
+    venue_info = {name: {"url":source_url(name,int(today[:4])),
+                        "grade":RANKS[name][0] if name in RANKS else "",
+                        "ccf":grading({"venue":name,"track":"主会"}).get("url",""),
+                        "total":len(by_venue[name])} for name in tracker.VENUES}
     feed = {
-        "today": today, "editions": editions, "cards": cards, "sources": statuses, "catalog": recent_topics, "topics": list(TOPIC_RULES),
+        "today":today, "editions":editions, "cards":cards, "sources":statuses, "catalog":recent_topics,
+        "topics":list(TOPIC_RULES), "venues":venue_info, "ccfHome":CCF_HOME,
     }
     output.mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "reader.js", "reader.css"):
+    for name in ("index.html", "reader.js", "reader.css", "library.js"):
         shutil.copyfile(ROOT / "site" / name, output / name)
     (output / "digest.json").write_text(json.dumps(feed, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (output / ".nojekyll").touch()
