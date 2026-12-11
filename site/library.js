@@ -1,6 +1,7 @@
 
 const databaseName = 'ai4s-personal-papers';
 const pdfLimit = 35 * 1024 * 1024;
+const relevanceKey = 'ai4s-personal-relevance-v1';
 let openPromise;
 
 function database() {
@@ -39,17 +40,41 @@ export async function listPapers() {
   return entries.sort((a,b) => b.savedAt.localeCompare(a.savedAt));
 }
 
-export function savePaper(paper) {
+function updatePaper(paper,changes) {
   return transact(['papers'],'readwrite',(tx,done) => {
     const catalogue=tx.objectStore('papers');
     const current=catalogue.get(paper.id);
     current.onsuccess = () => {
       const item=current.result || {id:paper.id,savedAt:new Date().toISOString(),hasPdf:false};
-      const updated={...item,paper};
+      const updated={...item,paper,...changes(item)};
       catalogue.put(updated);
       done(updated);
     };
   });
+}
+
+export function savePaper(paper) {
+  return updatePaper(paper,()=>({}));
+}
+
+export function togglePriority(paper) {
+  return updatePaper(paper,current=>current.priority?{priority:false}:{priority:true,status:'unread'});
+}
+
+function ratingsStorage() {
+  const stored=JSON.parse(localStorage.getItem(relevanceKey)||'{}');
+  return new Map(Object.entries(stored||{}).filter(([,value])=>Number.isInteger(value)&&value>=1&&value<=10));
+}
+
+export async function listRelevance() {
+  return [...ratingsStorage()].map(([id,value])=>({id,value}));
+}
+
+export async function saveRelevance(id,value) {
+  if (value!==null && (!Number.isInteger(value)||value<1||value>10)) throw Error('请选择 1–10 分。');
+  const stored=ratingsStorage();
+  if (value===null) stored.delete(id); else stored.set(id,value);
+  localStorage.setItem(relevanceKey,JSON.stringify(Object.fromEntries(stored)));
 }
 
 export async function checkPDF(blob) {

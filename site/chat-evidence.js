@@ -1,6 +1,7 @@
 const sourceCache=new Map();
 const vendor=new URL('./vendor/pdfjs/',import.meta.url);
 const BRAID=[
+  [/通讯作者|署名机构|作者单位|通讯单位/i,'corresponding author correspondence affiliation institution university laboratory'],
   [/原子间势|机器学习势|原子势|势函数|mlip/i,'interatomic potential atomistic force field mlip'],
   [/图神经|图网络|\bgnns?\b/i,'graph neural network message passing gnn'],
   [/等变|旋转|球谐|张量/i,'equivariant rotational spherical harmonics tensor'],

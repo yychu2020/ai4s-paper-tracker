@@ -10,6 +10,8 @@ from urllib.parse import urlsplit
 
 import tracker
 from analysis import add_daily_notes
+from affiliations import cached_affiliations
+from paper_metadata import relevance, update_events
 from conferences import CCF_HOME, RANKS, grading, source_url
 from gnn import GNN_TRACKS, gnn_signals, gnn_track
 from qa_documents import build_qa
@@ -38,11 +40,15 @@ def permitted(link):
     return link if parsed.scheme == "https" and parsed.hostname in OPEN_DOMAINS else ""
 
 
-def public_record(paper, manifest):
+def public_record(paper, manifest, affiliations):
     result = {key: paper[key] for key in TEXT_FIELDS if key in paper}
     result.update({key: permitted(paper.get(key)) for key in LINK_FIELDS})
     result["arxiv"] = tracker.arxiv_id(paper.get("arxiv"))
     result["topics"] = topics_for(paper)
+    result["relevance"] = relevance(paper)
+    result["affiliation"] = affiliations.get(paper["id"], {"status":"pending"})
+    if paper.get("venue") in RANKS:
+        result["updates"] = update_events(paper)
     result["gnn_track"] = gnn_track(paper)
     if result["gnn_track"]:
         result["gnn_signals"] = gnn_signals(paper)
@@ -136,7 +142,8 @@ def build(output, offline, record_history=False):
     for key, note in notes.items():
         raw_papers[key]["ai"] = note
     ordered = sorted(raw_papers.values(), key=lambda p: (
-        max(p.get("updated", "") or "", p.get("published", "") or "", p.get("announced", "") or ""),
+        max(p.get("source_updated") or "", p.get("updated") or "", p.get("published") or "",
+            p.get("announced") or "", *(p.get("conference_changes", []) or [""])),
         p.get("discovered", ""), p.get("year",0), p["id"]), reverse=True)
     by_venue = {name: [] for name in tracker.VENUES}
     for paper in ordered:
@@ -166,11 +173,17 @@ def build(output, offline, record_history=False):
     for index in range(max(map(len, by_venue.values()))):
         priority.extend(group[index] for group in by_venue.values() if index < len(group))
     manifest = archive(priority, today, online=not offline and record_history)
-    cards = {p["id"]: public_record(p, manifest) for p in raw_papers.values() if p.get("evidence")}
+    affiliation_pool = {p["id"]: p for p in recent}
+    affiliation_pool.update((p["id"],p) for p in raw_papers.values() if p.get("evidence"))
+    affiliation_priority = current_cards + sorted(affiliation_pool.values(), key=lambda p: (
+        p.get("venue") in RANKS, relevance(p)["value"], p.get("discovered") or ""
+    ), reverse=True)
+    affiliations = cached_affiliations(affiliation_priority, online=not offline)
+    cards = {p["id"]: public_record(p, manifest, affiliations) for p in raw_papers.values() if p.get("evidence")}
     for day, ids in editions.items():
         if any(not cards[key].get("evidence") or not cards[key].get("experiment") for key in ids):
             raise ValueError(f"Edition {day} is missing public evidence or an experiment.")
-    recent_topics = [public_record(p, manifest) for p in recent]
+    recent_topics = [public_record(p, manifest, affiliations) for p in recent]
     venue_info = {name: {"url":source_url(name,int(today[:4])),
                         "grade":RANKS[name][0] if name in RANKS else "",
                         "ccf":grading({"venue":name,"track":"主会"}).get("url",""),

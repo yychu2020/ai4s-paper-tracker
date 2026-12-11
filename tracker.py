@@ -250,7 +250,7 @@ def from_openreview(note):
                 arxiv=arxiv_id(str(field("arxiv"))) or arxiv_id(str(field("preprint"))),
                 authors="; ".join(field("authors") or []), abstract=clean(field("abstract")),
                 published=published, date_label="OpenReview 首次公开", date_url="https://openreview.net/forum?id=" + forum,
-                updated=updated.date().isoformat(), source_status=display)
+                updated=updated.date().isoformat(), source_updated=updated.date().isoformat() if note.get("mdate") else "", source_status=display)
 
 
 def conference(venue, year):
@@ -351,6 +351,13 @@ def merge_records(preferred, alternate):
     elif preferred["venue"] != alternate["venue"]:
         for key in ("published", "date_label", "date_url"):
             merged.pop(key, None)
+    changes = set(preferred.get("conference_changes", ())) | set(alternate.get("conference_changes", ()))
+    if changes:
+        merged["conference_changes"] = sorted(changes)[-90:]
+    if alternate["venue"] == preferred["venue"]:
+        source_updated = max((p.get("source_updated") or "" for p in (preferred,alternate)), default="")
+        if source_updated:
+            merged["source_updated"] = source_updated
     dates = [p["discovered"] for p in (preferred, alternate) if p.get("discovered")]
     if dates:
         merged["discovered"] = min(dates)
@@ -401,6 +408,8 @@ def put(db, incoming):
     current = [json.loads(row["value"]) for row in found]
     if current:
         old = max(current, key=paper_quality)
+        tracked = ("venue","track","published","doi")
+        before = tuple(old.get(key) or "" for key in tracked)
         incoming["id"] = old["id"]
         dated = incoming.get("published")
         if dated and old["venue"] == incoming["venue"] and (not old.get("published") or len(dated) >= len(old["published"])):
@@ -421,6 +430,8 @@ def put(db, incoming):
         merged["id"] = old["id"]
         if old.get("evidence") and old.get("pdf") and not merged.get("pdf"):
             merged["pdf"] = old["pdf"]
+        if merged["venue"] in (*CORE,*EXTENDED) and before != tuple(merged.get(key) or "" for key in tracked):
+            merged["conference_changes"] = sorted(set(merged.get("conference_changes", ())) | {TODAY()})[-90:]
     else:
         tag, direct = classify(incoming)
         merged = dict(incoming, tag=tag, role="精读" if direct else "跨领域",
@@ -519,7 +530,7 @@ def refresh():
     providers.update({venue: lambda venue=venue: conference_candidates(venue, year) for venue in CORE})
     providers.update({venue: lambda venue=venue: extended_candidates(venue, year) for venue in EXTENDED})
     with closing(connect()) as db:
-        # Conference indexes change infrequently. Retry failed providers on the next day.
+        # Review each source once per Beijing date.
         status = {row["name"]: json.loads(row["value"]) for row in db.execute("SELECT * FROM sources")}
         authors = [
             name.strip().casefold() for row in db.execute("SELECT value FROM profiles")
@@ -528,10 +539,8 @@ def refresh():
         ]
     for name, provider in providers.items():
         last = status.get(name, {})
-        schema = 4 if name == "arXiv" else 3
-        if (last.get("schema") == schema and last.get("checked") == TODAY()) or (
-            name != "arXiv" and last.get("schema") == schema and last.get("ok") and last["checked"] > (date.fromisoformat(TODAY()) - timedelta(days=3)).isoformat()
-        ):
+        schema = 4
+        if last.get("schema") == schema and last.get("checked") == TODAY():
             continue
         state = {"schema": schema, "checked": TODAY(), "ok": False, "kept": last.get("kept", 0), "last_success": last.get("last_success")}
         try:

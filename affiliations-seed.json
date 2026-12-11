@@ -1,0 +1,33 @@
+{
+  "2602.04861": {
+    "status": "confirmed",
+    "corresponding": [
+      {
+        "name": "Ryan Liu",
+        "institutions": [
+          "California Institute of Technology",
+          "University of California, Berkeley"
+        ]
+      },
+      {
+        "name": "Aditi S. Krishnapriyan",
+        "institutions": [
+          "University of California, Berkeley"
+        ]
+      }
+    ],
+    "institutions": [],
+    "url": "https://arxiv.org/html/2602.04861v2",
+    "source": "arXiv v2 作者栏"
+  },
+  "2607.08996": {
+    "status": "institutions",
+    "corresponding": [],
+    "institutions": [
+      "Indian Association for the Cultivation of Science",
+      "Indian Institute of Technology Kharagpur"
+    ],
+    "url": "https://arxiv.org/html/2607.08996v1",
+    "source": "arXiv v1 作者栏"
+  }
+}

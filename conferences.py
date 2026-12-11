@@ -164,7 +164,10 @@ def aaai(year,load):
             publication = crossref_date(item)
             if publication:
                 publication["date_url"] = "https://doi.org/" + doi
-            yield dict(make("AAAI",year,ident,item["title"][0],landing,pdf,"论文集 · 轨道待核实",item.get("abstract",""),authors,doi), **publication)
+            institutions = list(dict.fromkeys(clean(aff.get("name", ""))
+                for author in item.get("author", []) for aff in author.get("affiliation", []) if aff.get("name")))
+            yield dict(make("AAAI",year,ident,item["title"][0],landing,pdf,"论文集 · 轨道待核实",item.get("abstract",""),authors,doi),
+                       author_institutions=institutions[:16], **publication)
 
 
 def collect(venue,year,load):

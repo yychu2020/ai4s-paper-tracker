@@ -1,5 +1,5 @@
 
-import {listPapers, savePaper, savePDF, openPDF, removePapers, fetchPublicPDF, checkPDF, setReadingStatus} from './library.js';
+import {listPapers, savePaper, savePDF, openPDF, removePapers, fetchPublicPDF, checkPDF, setReadingStatus, togglePriority, listRelevance, saveRelevance} from './library.js';
 import {readRule,storeRule,runCollection,states,dayOf} from './collection.js';
 import {makeArticle,copyArticle,downloadArticle} from './wechat.js';
 import {openChat} from './chat.js';
@@ -9,10 +9,13 @@ const message = document.querySelector('#notice');
 const names = ['精读', '跨领域借鉴', '值得观察'];
 const featuredTopics = ['AI4S 与科学发现','科学智能体与科研工具','增强采样','生成式扩散','流匹配与生成流','原子势与等变图网络','反应路径与催化','材料与分子逆向设计'];
 const personal = new Map();
+const myRatings = new Map();
+const ratings = Array.from({length:10},(_,i)=>String(i+1));
+const affiliationPrompt='请核对论文第 1 页及作者信息页，列出原文明确标注的通讯作者和各自的正式署名机构，并引用对应页码。请区分完整作者署名、通讯作者标记和普通邮箱。';
 let feed, papers = new Map(), catalog = [];
 let shown = 25, query = '', pickedVenue = '', pickedTopic = '', pickedGrade = '', conferenceOnly = false;
 const gnnLabels={potential:'GNN · 原子间势',transfer:'GNN · 可迁移图方法'};
-let gnnOnly=false;
+let gnnOnly=false, conferenceDay='', minimumRelevance='', ordering='';
 let personalQuery='', personalVenue='', personalGrade='', personalStatus='', personalPDF='', personalOrder='saved';
 let rule=readRule(), collecting=false, exportDraft;
 const selected=new Set();
@@ -39,6 +42,10 @@ const samePaper=(a,b)=>canonical(a.id)===canonical(b.id) ||
 const savedFor=paper=>[...personal.values()].filter(item=>samePaper(record(item.id)||item.paper,paper))
   .sort((a,b)=>Number(b.hasPdf)-Number(a.hasPdf)||b.savedAt.localeCompare(a.savedAt))[0];
 const published=p=>p.published||p.arxiv_published||'';
+const personalRating=p=>myRatings.get(canonical(p.id))??myRatings.get(p.id);
+const relevanceScore=p=>personalRating(p)??p.relevance?.value??0;
+const currentDay=()=>dayOf(new Date());
+const eventsOn=(p,day)=>p.updates?.find(item=>item.day===day)?.labels||[];
 const dateInfo=(p,full=false)=>{
   const date=published(p);
   const label=p.published ? p.date_label||'论文上线' : p.arxiv_published?'arXiv 首次发布':'';
@@ -75,9 +82,21 @@ function gradeChip(paper) {
   return '<span class="chip soft">未标 CCF 等级</span>';
 }
 
+function scoreChip(paper) {
+  const score=relevanceScore(paper);
+  return score?'<span class="chip relevance-chip">'+(personalRating(paper)?'我的相关性':'课题相关性')+
+    ' <strong>'+score+'/10</strong></span>':'';
+}
+
+function priorityButton(paper) {
+  const priority=Boolean(savedFor(paper)?.priority);
+  return '<button type="button" class="button priority-button" data-action="priority" data-id="'+
+    escape(paper.id)+'" aria-pressed="'+priority+'">'+(priority?'★ 已重点收藏':'☆ 重点待读')+'</button>';
+}
+
 function chips(paper,includeEvidence=true) {
   return '<div class="chips"><span class="chip">' + escape(paper.venue) + ' ' + escape(paper.year) + '</span>' +
-    '<span class="chip soft">' + escape(paper.track) + '</span><span class="chip">' + escape(paper.tag) + '</span>' + gradeChip(paper) +
+    '<span class="chip soft">' + escape(paper.track) + '</span><span class="chip">' + escape(paper.tag) + '</span>' + gradeChip(paper) + scoreChip(paper) +
     topicLinks((paper.topics || []).filter(topic=>topic!==paper.tag).slice(0,3)) +
     (includeEvidence && paper.evidence ? '<span class="chip ' + (paper.kind==='已校读'?'soft':'gold')+'">'+escape(paper.kind)+'</span>' : '') + '</div>';
 }
@@ -98,7 +117,7 @@ function pickCard(paper,index) {
   return '<article class="paper"><header class="paper-head"><div><div class="slot">' + names[index] +
     '</div><h3><a href="' + detail + '">' + escape(title(paper)) + '</a></h3>' +
     english(paper) + chips(paper) + dateInfo(paper) +
-    '</div><div class="links"><a class="button" href="' + detail + '">阅读详情</a></div></header>' +
+    '</div><div class="links"><a class="button" href="' + detail + '">阅读详情</a>'+priorityButton(paper)+'</div></header>' +
     '<div class="fields"><div class="field"><strong>先读哪一节</strong>' + link(paper.evidence,paper.place) +
     '</div><div class="field"><strong>能借鉴什么</strong><p>' + escape(paper.transfer) +
     '</p></div><div class="field"><strong>最小验证</strong><p>' + escape(paper.experiment) + '</p></div></div></article>';
@@ -133,7 +152,7 @@ function renderIssue(day) {
     '<div class="issue-form"><label for="issue-date">阅读日期</label><select id="issue-date">' + dates.map(date=>
       '<option value="'+escape(date)+'"'+(date===issue?' selected':'')+'>'+escape(date)+'</option>'
     ).join('') + '</select></div></header><div class="topics-bar" aria-label="热门主题"><strong>热门主题</strong>' + topicLinks(featuredTopics) +
-    '<a class="chip gnn" href="#gnn">GNN → 原子间势</a><a class="under" href="#conferences">会议 AI4S</a></div>'+homeAsk()+
+    '<a class="chip gnn" href="#gnn">GNN → 原子间势</a><a class="under" href="#conferences/today">今日会议更新</a></div>'+homeAsk()+
     '<div class="heading-row"><h2>每日三篇</h2>' +action('export-day','导出到公众号',issue)+'</div>' +
     '<div class="list">' + cards.map(pickCard).join('') + '</div>' + sources() + footer();
 }
@@ -154,14 +173,17 @@ function graphMethods(paper) {
 }
 
 function listRow(paper) {
+  const events=conferenceDay&&conferenceOnly?eventsOn(paper,conferenceDay):[];
+  const updates=events.length?'<p class="paper-dates">'+events.map(label=>'<span>'+escape(label)+'</span>').join('')+'</p>':'';
   return '<article class="box library-row"><div><h2><a href="'+paperURL(paper.id)+'">'+escape(title(paper))+'</a></h2>' +
-    english(paper)+chips(paper)+dateInfo(paper)+(gnnOnly?graphMethods(paper):'') +
+    english(paper)+chips(paper)+dateInfo(paper)+updates+(gnnOnly?graphMethods(paper):'') +
     '</div><div class="links"><a class="button" href="'+paperURL(paper.id)+'">'+(paper.evidence?'阅读详情':'查看题录')+'</a>'+
-    saveButton(paper)+'</div></article>';
+    saveButton(paper)+priorityButton(paper)+'</div></article>';
 }
 
 function searchable(p) {
-  return [p.zh,p.title,p.authors,p.tag,p.arxiv,p.doi,...(p.topics||[]),...(p.gnn_signals||[])].filter(Boolean).join(' ').toLowerCase();
+  return [p.zh,p.title,p.authors,p.tag,p.arxiv,p.doi,...(p.topics||[]),...(p.gnn_signals||[]),...(p.affiliation?.institutions||[]),
+    ...(p.affiliation?.corresponding||[]).flatMap(item=>[item.name,...item.institutions])].filter(Boolean).join(' ').toLowerCase();
 }
 
 function updateLibrary() {
@@ -170,11 +192,17 @@ function updateLibrary() {
     (!pickedVenue || pickedVenue===p.venue) &&
     (!pickedTopic || (p.topics||[]).includes(pickedTopic)) &&
     (!pickedGrade || (pickedGrade==='none' ? p.ccf?.status!=='ranked' : p.ccf?.status==='ranked'&&p.ccf.grade===pickedGrade)) &&
+    (!conferenceOnly || !conferenceDay || eventsOn(p,conferenceDay).length>0) &&
+    (!minimumRelevance || relevanceScore(p)>=Number(minimumRelevance)) &&
     (!query || searchable(p).includes(query)));
+  if (ordering==='relevance') rows.sort((a,b)=>relevanceScore(b)-relevanceScore(a));
+  const calendar=document.querySelector('#conference-day');
+  if (calendar) calendar.value=conferenceDay;
   const target=document.querySelector('#library-list');
   target.innerHTML=rows.slice(0,shown).map(listRow).join('')||'<p class="loading">没有符合条件的论文。</p>';
   if(rows.length>shown) target.insertAdjacentHTML('beforeend','<p><button class="button" type="button" id="more">加载更多</button></p>');
-  document.querySelector('#library-count').textContent=rows.length+' 篇';
+  document.querySelector('#library-count').textContent=rows.length+' 篇'+
+    (conferenceOnly&&conferenceDay?' · '+conferenceDay:'');
 }
 
 function options(values,current,placeholder) {
@@ -195,6 +223,13 @@ function conferenceDirectory() {
   return '<div class="box conference-groups">'+groups+'</div>';
 }
 
+function conferenceCalendar() {
+  return '<div class="box conference-calendar"><label>更新日期 <input id="conference-day" type="date" max="'+
+    escape(currentDay())+'" value="'+escape(conferenceDay)+'"></label><div class="links">'+
+    action('conference-today','今天','','primary')+action('conference-all','全部日期','')+'</div>'+
+    '<p>按北京时间筛选本站新收录、来源上线和题录更新。</p></div>';
+}
+
 function gnnDirectory() {
   const count=track=>catalog.filter(p=>p.gnn_track===track).length;
   return '<section class="box gnn-directory"><h2>GNN → 原子间势</h2>'+
@@ -208,11 +243,14 @@ function renderLibrary() {
   const venues=Object.entries(feed.venues).filter(([,v])=>!conferenceOnly||v.grade).map(([name,v])=>[name,v.grade?name+' · '+v.grade:name]);
   view.innerHTML='<header class="page-heading"><h1>'+(conferenceOnly?'会议 AI4S':gnnOnly?'GNN 论文筛选':'论文目录')+
     '</h1><p>'+(conferenceOnly?'按科学主题筛选各会议论文。CCF 等级引用 2026 第七版，按已核实的论文轨道显示。':'查找校读卡和近期采集到的公开题录。')+'</p></header>'+
-    (conferenceOnly?conferenceDirectory():gnnDirectory())+
-    '<div class="filters full"><label>关键词<input id="query" type="search" placeholder="论文名、方法、作者或 DOI" value="'+escape(query)+'"></label>'+
+    (conferenceOnly?conferenceDirectory()+conferenceCalendar():gnnDirectory())+
+    '<div class="filters full"><label>关键词<input id="query" type="search" placeholder="论文名、方法、作者、单位或 DOI" value="'+escape(query)+'"></label>'+
     '<label>来源<select id="venue">'+options(venues,pickedVenue,'全部来源')+'</select></label>'+
     '<label>主题<select id="topic">'+options(feed.topics,pickedTopic,'全部主题')+'</select></label>'+
     '<label>CCF 等级<select id="grade">'+options(['A','B','C',['none','无适用或待核实']],pickedGrade,'全部等级')+'</select></label></div>'+
+    '<div class="catalog-scores"><label>最低相关性 <select id="minimum-relevance">'+
+    options(ratings.map(value=>[value,value+' 分']),minimumRelevance,'不限')+'</select></label>'+
+    '<label>排序 <select id="catalog-order">'+options([['relevance','相关性从高到低']],ordering,'默认顺序')+'</select></label></div>'+
     '<div class="heading-row"><h2>论文</h2><span id="library-count"></span></div><div class="list" id="library-list"></div>'+
     (conferenceOnly?sources():'')+footer();
   updateLibrary();
@@ -238,10 +276,11 @@ function collectionRows() {
     (!personalVenue||personalVenue===paper.venue) &&
     (!personalGrade||(personalGrade==='none'?paper.ccf?.status!=='ranked':
       paper.ccf?.status==='ranked'&&paper.ccf.grade===personalGrade)) &&
-    (!personalStatus||personalStatus===(entry.status||'unread')) &&
+    (!personalStatus||(personalStatus==='priority'?entry.priority:personalStatus===(entry.status||'unread'))) &&
     (!personalPDF||personalPDF===(entry.hasPdf?'local':paper.archive?'github':'missing'))
-  ).sort((a,b)=>personalOrder==='published' ?
-    published(b.paper).localeCompare(published(a.paper))||b.entry.savedAt.localeCompare(a.entry.savedAt) :
+  ).sort((a,b)=>Number(Boolean(b.entry.priority))-Number(Boolean(a.entry.priority)) ||
+    (personalOrder==='relevance'?relevanceScore(b.paper)-relevanceScore(a.paper):0) ||
+    (personalOrder==='published'?published(b.paper).localeCompare(published(a.paper)):0) ||
     b.entry.savedAt.localeCompare(a.entry.savedAt));
 }
 
@@ -260,13 +299,13 @@ function updateCollection() {
       '" aria-label="选择 '+escape(title(paper))+'"'+(selected.has(entry.id)?' checked':'')+'></label></div>'+
       '<div class="saved-main"><h3><a href="'+paperURL(paper.id)+'">'+escape(title(paper))+'</a></h3>'+english(paper)+
       '<div class="saved-meta"><span>'+escape([paper.venue,paper.year].filter(Boolean).join(' '))+'</span>'+gradeChip(paper)+
-      '<span>'+escape(paper.tag)+'</span></div>'+dateInfo(paper)+
+      '<span>'+escape(paper.tag)+'</span>'+scoreChip(paper)+'</div>'+dateInfo(paper)+
       '<p class="paper-dates">加入文献库 '+escape(dayOf(new Date(entry.savedAt)))+'</p></div>'+
       '<div class="saved-controls"><div class="links">'+copies.join('')+
       (paper.archive?link(paper.archive.url,'GitHub PDF','button'):'')+
       (!entry.hasPdf?action('attach','添加 PDF',entry.id):'')+
       (!entry.hasPdf&&paper.pdf?link(paper.pdf,'原文','button'):'')+'</div>'+
-      '<div class="links">'+status+action('remove','移除',entry.id,'quiet')+'</div></div></article>';
+      '<div class="links">'+priorityButton(paper)+status+action('remove','移除',entry.id,'quiet')+'</div></div></article>';
   }).join('')||'<p class="loading">'+(personal.size?'没有符合条件的收藏。':'从论文详情收藏，或导入已有的 PDF。')+'</p>';
 }
 
@@ -278,15 +317,17 @@ function renderCollection() {
   const venues=Object.keys(feed?.venues||{});
   view.innerHTML='<header class="page-heading"><h1>我的文献库</h1><p>题录、阅读状态和导入的文件保存在当前浏览器。</p></header>'+
     '<div class="collection-layout"><section class="box collection-main"><header class="collection-top"><div><h2>收藏论文</h2>'+
-    '<p class="secondary">'+groups.length+' 篇收藏 · '+withPDF+' 篇有本地 PDF · '+mirrored+' 篇可从 GitHub 获取</p></div>'+
+    '<p class="secondary">'+groups.length+' 篇收藏 · '+groups.filter(({entry})=>entry.priority).length+
+    ' 篇重点 · '+withPDF+' 篇有本地 PDF · '+mirrored+' 篇可从 GitHub 获取</p></div>'+
     '<div class="links">'+action('new','导入本地 PDF','','primary')+
     '<button type="button" id="export-selection" class="button" data-action="export-collection">导出当前列表</button></div></header>'+
     '<div class="collection-filters"><label class="collection-search">搜索文献<input id="personal-query" type="search" placeholder="中英文题名、主题、DOI" value="'+escape(personalQuery)+'"></label>'+
     '<label>来源<select id="personal-venue">'+options(allVenues,personalVenue,'全部来源')+'</select></label>'+
     '<label>CCF<select id="personal-grade">'+options(['A','B','C',['none','无等级或待核实']],personalGrade,'全部等级')+'</select></label>'+
-    '<label>状态<select id="personal-status">'+options(states,personalStatus,'全部状态')+'</select></label>'+
+    '<label>状态<select id="personal-status">'+options([['priority','重点收藏'],...states],personalStatus,'全部状态')+'</select></label>'+
     '<label>原文<select id="personal-pdf">'+options([['local','本地 PDF'],['github','有 GitHub PDF'],['missing','待补 PDF']],personalPDF,'全部原文')+'</select></label>'+
-    '<label>排序<select id="personal-order"><option value="saved">最近加入</option><option value="published"'+(personalOrder==='published'?' selected':'')+'>最近上线</option></select></label>'+
+    '<label>排序<select id="personal-order">'+options([['saved','最近加入'],['published','最近上线'],
+      ['relevance','相关性从高到低']],personalOrder,'默认顺序')+'</select></label>'+
     '</div><div class="collection-list-count" id="collection-count"></div><div id="collection-list"></div></section>'+
     '<aside class="box collection-rule"><h2>定期收录</h2><p>按研究主题或来源，把最新题录加入文献库。公开目录每日检查更新，打开本站后自动补收。</p>'+
     '<form id="rule-form"><label>频率<select name="frequency">'+options([['daily','每天'],['weekly','每周']],rule.frequency,'关闭自动收录')+'</select></label>'+
@@ -349,9 +390,50 @@ function aiPanel(paper) {
   const ai=paper.ai;
   if(!ai) return panel('GLM 分析','这篇暂未生成 GLM 分析，可先查看原文定位和实验卡。');
   const sections=[['方法与证据','method'],['可迁移假设','transfer'],['最小对照实验','validation'],['适用条件','limits']];
-  return '<section class="box article-box ai-box"><h2>GLM 分析</h2><p class="secondary">' +
-    escape(ai.model+' · '+ai.basis+' · '+ai.date)+'</p>'+sections.map(([label,key])=>'<p><strong class="label">'+label+'</strong>'+
-    escape(ai[key])+'</p>').join('')+'<div class="links">'+ai.sources.map(s=>link(s.url,s.label,'button')).join('')+'</div></section>';
+  const analysis=sections.map(([label,key])=>'<div class="paper-ai-topic"><h3>'+label+'</h3><p>'+
+    escape(ai[key])+'</p></div>').join('');
+  return '<section class="box article-box ai-box"><h2>GLM 分析</h2><p class="secondary">'+
+    escape(ai.model+' · '+ai.basis+' · '+ai.date)+'</p><div class="paper-ai-grid">'+analysis+'</div>'+
+    '<div class="links">'+(ai.sources||[]).map(s=>link(s.url,s.label,'button')).join('')+'</div></section>';
+}
+
+function paperOverview(paper,saved) {
+  const primary=action('chat-paper','与论文对话',paper.id,'primary')+link(paper.pdf,'打开原文 PDF','button')+
+    saveButton(paper)+priorityButton(paper)+(saved?.hasPdf?action('pdf','打开已保存 PDF',saved.id):
+      saved?action('attach','添加 PDF',saved.id):'');
+  const sources=link(paper.url,'来源题录')+(paper.archive?link(paper.archive.url,'GitHub PDF'):'')+
+    (paper.arxiv?link('https://arxiv.org/abs/'+encodeURI(paper.arxiv),'arXiv 版本'):'')+
+    action('export-paper','导出到公众号',paper.id,'quiet');
+  return '<section class="box article-box paper-overview"><div><h2>研读原文</h2>'+
+    (paper.evidence?'<p class="paper-reading"><span>建议先读</span>'+link(paper.evidence,paper.place)+'</p>':'')+
+    (paper.fact?'<p>'+escape(paper.fact)+'</p>':'')+
+    (paper.authors?'<p class="muted">'+escape(paper.authors)+'</p>':'')+
+    '</div><div class="paper-tools"><div class="links">'+primary+'</div><div class="links paper-sources">'+sources+'</div>'+
+    (paper.archive?'<p class="secondary">'+link(paper.archive.source,'归档版本')+' · '+
+      link(paper.archive.license_url,paper.archive.license)+'</p>':'')+'</div></section>';
+}
+
+function paperRating(paper) {
+  const system=paper.relevance;
+  return '<div class="paper-rating"><label>我的相关性评分 <select id="paper-rating" data-paper="'+escape(paper.id)+'">'+
+    options(ratings.map(value=>[value,value+' / 10']),String(personalRating(paper)||''),system?'使用系统分':'未评分')+
+    '</select></label>'+(system?'<details><summary>系统分 '+escape(system.value)+'/10</summary><p>'+
+      escape('催化表面 MLIP · '+system.basis+' · '+system.reasons.join('；'))+'</p></details>':'')+'</div>';
+}
+
+function affiliationPanel(paper) {
+  const item=paper.affiliation||{};
+  const authors=item.corresponding||[];
+  const status=item.status==='confirmed'?'已核对 · '+authors.map(author=>author.name).join('、'):
+    item.status==='institutions'?'已找到作者署名机构 · 通讯关系待核实':
+    item.status==='unknown'?'暂未找到足够证据':'待解析';
+  const rows=item.status==='confirmed'?authors.map(author=>'<li><strong>'+escape(author.name)+'</strong><span>'+
+    escape(author.institutions.join('；'))+'</span></li>').join(''):
+    (item.institutions||[]).map(name=>'<li>'+escape(name)+'</li>').join('');
+  return '<details class="box article-box affiliation-panel"><summary>通讯作者单位 <span>'+escape(status)+'</span></summary>'+
+    (rows?'<ul>'+rows+'</ul>':'<p class="secondary">需要原文明确标注通讯作者以及对应的署名机构。</p>')+
+    '<div class="links">'+link(item.url,item.source||'核对原文来源')+
+    action('chat-affiliation','用 PDF 核对单位',paper.id)+'</div></details>';
 }
 
 function renderPaper(id) {
@@ -360,26 +442,16 @@ function renderPaper(id) {
     view.innerHTML='<p class="loading">未找到这篇论文。<a class="under" href="#library">查看论文目录</a></p>';
     return;
   }
-  const saved=savedFor(p);
   const related=(p.related||[]).map(record).filter(Boolean);
-  const details='<section class="box article-box"><h2>研读原文</h2>'+
-    (p.evidence?'<p class="evident">'+escape(p.kind)+'</p><p>'+link(p.evidence,p.place)+'</p>':'')+
-    (p.fact?'<p>'+escape(p.fact)+'</p>':'')+
-    '<div class="links">'+action('chat-paper','与论文对话',p.id,'primary')+saveButton(p)+
-    (saved?.hasPdf?action('pdf','打开已保存 PDF',saved.id):saved?action('attach','添加 PDF',saved.id):'')+
-    link(p.url,'来源题录','button')+link(p.pdf,'打开原文 PDF','button')+
-    (p.archive?link(p.archive.url,'GitHub PDF','button'):'')+action('export-paper','导出到公众号',p.id)+
-    (p.arxiv?link('https://arxiv.org/abs/'+encodeURI(p.arxiv),'arXiv 版本','button'):'')+'</div>'+
-    (p.authors?'<p class="muted">'+escape(p.authors)+'</p>':'')+
-    (p.archive?'<p class="secondary">GitHub 保存原文版本。'+link(p.archive.source,'归档版本')+' · '+link(p.archive.license_url,p.archive.license)+'</p>':'')+'</section>';
-  const analysis=p.evidence?'<div class="stack">'+panel('迁移假设',p.transfer)+panel('适配难点',p.caveat)+
-    panel('最小验证',p.experiment)+aiPanel(p)+panel('继续验证的条件',p.decision)+
-    (related.length?'<section class="box article-box"><h2>相近工作</h2><ul>'+related.map(item=>
-      '<li><a class="under" href="'+paperURL(item.id)+'">'+escape(title(item))+'</a><p class="secondary">'+
-      escape(item.fact)+'</p></li>').join('')+'</ul></section>':'')+'</div>':'';
+  const analysis=p.evidence?'<div class="paper-guide">'+panel('迁移假设',p.transfer)+panel('适配难点',p.caveat)+
+    panel('最小验证',p.experiment)+panel('继续验证的条件',p.decision)+'</div>'+aiPanel(p):'';
+  const relatedWork=related.length?'<section class="box article-box paper-related"><h2>相近工作</h2><ul>'+
+    related.map(item=>'<li><a class="under" href="'+paperURL(item.id)+'">'+escape(title(item))+'</a>'+
+      (item.fact?'<p class="secondary">'+escape(item.fact)+'</p>':'')+'</li>').join('')+'</ul></section>':'';
   view.innerHTML='<div class="links"><a class="button" href="#library">论文目录</a><a class="button" href="#collection">我的文献库</a></div>'+
-    '<header class="page-heading"><h1>'+escape(title(p))+'</h1>'+english(p)+
-    chips(p)+dateInfo(p,true)+graphMethods(p)+'</header><div class="detail">'+details+analysis+'</div>'+footer();
+    '<header class="page-heading paper-heading"><h1>'+escape(title(p))+'</h1>'+english(p)+
+    chips(p)+dateInfo(p,true)+graphMethods(p)+'</header><div class="paper-detail">'+
+    paperOverview(p,savedFor(p))+paperRating(p)+affiliationPanel(p)+analysis+relatedWork+'</div>'+footer();
 }
 
 function render() {
@@ -395,6 +467,7 @@ function render() {
     conferenceOnly=kind==='conferences';
     gnnOnly=kind==='gnn';
     if(conferenceOnly) {
+      if (key==='today') conferenceDay=currentDay();
       pickedVenue=feed.venues[key]?.grade?key:'';
       pickedTopic='';
     } else {
@@ -458,7 +531,25 @@ view.addEventListener('change',event=>{
     return;
   }
   if(id==='issue-date') {location.hash='#day/'+value;return;}
-  if(id==='venue') pickedVenue=value;
+  if (id==='paper-rating') {
+    const paper=record(dataset.paper);
+    if (!paper) return;
+    const key=canonical(paper.id);
+    const score=value?Number(value):null;
+    saveRelevance(key,score).then(()=>{
+      if (score===null) myRatings.delete(key); else myRatings.set(key,score);
+      notice(score===null?'已恢复系统评分。':'已保存我的相关性评分。');
+      if(location.hash.startsWith('#paper/')&&document.querySelector('#paper-rating')?.dataset.paper===paper.id){
+        renderPaper(paper.id);
+        document.querySelector('#paper-rating').focus();
+      }
+    }).catch(error=>notice(error.message));
+    return;
+  }
+  if(id==='conference-day') conferenceDay=value;
+  else if(id==='minimum-relevance') minimumRelevance=value;
+  else if(id==='catalog-order') ordering=value;
+  else if(id==='venue') pickedVenue=value;
   else if(id==='topic') pickedTopic=value;
   else if(id==='grade') pickedGrade=value;
   else return;
@@ -481,7 +572,16 @@ view.addEventListener('click',async event=>{
     showExport('研图 AI4S 每日三篇 · '+id,feed.editions[id].map(record),'阅读定位、方法借鉴和最小验证。');
     return;
   }
-  if(job==='chat-paper' && paper) {openChat({paper,catalog,savedId:savedFor(paper)?.id});return;}
+  if(job==='conference-today'||job==='conference-all') {
+    conferenceDay=job==='conference-today'?currentDay():'';
+    shown=25;
+    updateLibrary();
+    return;
+  }
+  if((job==='chat-paper'||job==='chat-affiliation')&&paper) {
+    openChat({paper,catalog,savedId:savedFor(paper)?.id,draft:job==='chat-affiliation'?affiliationPrompt:''});
+    return;
+  }
   if(job==='export-paper' && paper) {showExport(title(paper),[paper]);return;}
   if(job==='export-collection') {
     const rows=selected.size?savedGroups().filter(({entry})=>selected.has(entry.id)):collectionRows();
@@ -510,7 +610,14 @@ view.addEventListener('click',async event=>{
   if(job==='remove'&&!window.confirm('移除这篇论文及当前浏览器保存的 PDF？')) return;
   button.disabled=true;
   try {
-    if(job==='remove') {
+    if(job==='priority'&&paper) {
+      const saved=savedFor(paper);
+      const entry=await togglePriority(saved&&saved.id!==paper.id?{...paper,id:saved.id}:paper);
+      personal.set(entry.id,entry);
+      notice(entry.priority?'已加入文献库并标为重点待读。':'已取消重点收藏。');
+      if (document.querySelector('#library-list')) updateLibrary();
+      else render();
+    } else if(job==='remove') {
       const group=savedGroups().find(({entries})=>entries.some(entry=>entry.id===id));
       const ids=group?group.entries.map(entry=>entry.id):[id];
       await removePapers(ids);
@@ -579,7 +686,10 @@ exportDialog.addEventListener('click',async event=>{
   }
 });
 
-const savedRequest=listPapers().then(rows=>rows.forEach(entry=>personal.set(entry.id,entry))).catch(()=>{});
+const savedRequest=Promise.allSettled([
+  listPapers().then(rows=>rows.forEach(entry=>personal.set(entry.id,entry))),
+  listRelevance().then(rows=>rows.forEach(entry=>myRatings.set(entry.id,entry.value))),
+]);
 
 async function loadFeed() {
   const response=await fetch('./digest.json',{cache:'no-cache'});
