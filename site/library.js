@@ -97,10 +97,14 @@ export function setReadingStatus(id,status) {
   });
 }
 
-export function removePaper(id) {
+export function removePapers(ids) {
   return transact(['papers','pdfs'],'readwrite', tx => {
-    tx.objectStore('papers').delete(id);
-    tx.objectStore('pdfs').delete(id);
+    const catalogue=tx.objectStore('papers');
+    const files=tx.objectStore('pdfs');
+    for (const id of ids) {
+      catalogue.delete(id);
+      files.delete(id);
+    }
   });
 }
 

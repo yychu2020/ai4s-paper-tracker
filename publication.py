@@ -37,6 +37,13 @@ def proceedings_date(document, address):
 
 def anthology_date(document, year, address):
     header = document.partition('id="volume"')[2][:25000] or document[:24000]
+    fields = re.search(
+        r"<dt>Month:</dt>\s*<dd>([A-Za-z]+)</dd>\s*<dt>Year:</dt>\s*<dd>(\d{4})</dd>",
+        header, re.I,
+    )
+    if fields and fields[1].title() in MONTHS and int(fields[2]) == year:
+        value = parts_date([year, MONTHS.index(fields[1].title()) + 1])
+        return {"published": value, "date_label": "ACL Anthology 论文集日期", "date_url": address}
     for node in re.findall(r"<(?:dd|p|span)\b[^>]*>([^<>]{2,44})</(?:dd|p|span)>", header):
         value = html.unescape(node).strip()
         match = re.fullmatch(r"(" + "|".join(MONTHS) + r")\s+" + str(year), value, re.I)

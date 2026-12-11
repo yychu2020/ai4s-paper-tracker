@@ -1,5 +1,5 @@
 
-import {listPapers, savePaper, savePDF, openPDF, removePaper, fetchPublicPDF, checkPDF, setReadingStatus} from './library.js';
+import {listPapers, savePaper, savePDF, openPDF, removePapers, fetchPublicPDF, checkPDF, setReadingStatus} from './library.js';
 import {readRule,storeRule,runCollection,states,dayOf} from './collection.js';
 import {makeArticle,copyArticle,downloadArticle} from './wechat.js';
 
@@ -52,6 +52,7 @@ const english=p=>p.zh?'<p class="en" lang="en">'+escape(p.title)+(p.zh_source===
 const topicLinks = values => values.map(topic => '<a class="chip topic" href="' + topicURL(topic) + '">' + escape(topic) + '</a>').join('');
 const footer = () => '<footer class="footer">' +
   link('https://github.com/yychu2020/ai4s-paper-tracker','GitHub 项目') +
+  (feed?.archiveCount?link('https://github.com/yychu2020/ai4s-paper-tracker/releases','PDF 归档 · '+feed.archiveCount+' 份'):'') +
   link(feed?.ccfHome || 'https://www.ccf.org.cn/Academic_Evaluation/By_category/','CCF 推荐目录') + '</footer>';
 
 function notice(text) {
@@ -480,9 +481,10 @@ view.addEventListener('click',async event=>{
   button.disabled=true;
   try {
     if(job==='remove') {
-      await removePaper(id);
-      personal.delete(id);
-      selected.delete(id);
+      const group=savedGroups().find(({entries})=>entries.some(entry=>entry.id===id));
+      const ids=group?group.entries.map(entry=>entry.id):[id];
+      await removePapers(ids);
+      for (const key of ids) {personal.delete(key);selected.delete(key);}
       notice('已从我的文献库移除。');
       render();
     } else if(job==='save'&&paper) {

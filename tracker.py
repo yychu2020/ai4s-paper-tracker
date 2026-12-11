@@ -14,7 +14,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from publication import proceedings_date
+from publication import anthology_date, proceedings_date
 from topics import CHEMISTRY, SCIENCE, topics_for
 from conferences import CORE, EXTENDED, collect, grading
 
@@ -152,27 +152,50 @@ def arxiv(search=None, ident=None):
                    authors="; ".join(a.findtext(atom + "name", "") for a in entry.findall(atom + "author")))
 
 
+
 def backfill_publication(papers):
-    pending = [p for p in papers if p.get("evidence") and p.get("arxiv") and not p.get("arxiv_published")]
-    ids = sorted({arxiv_id(p["arxiv"]) for p in pending} - {""})[:70]
-    if not ids:
-        return
-    try:
-        metadata = {p["arxiv"]: p for p in arxiv(ident=",".join(ids))}
-    except (OSError, ValueError, ET.ParseError) as exc:
-        print(f"arXiv date backfill unavailable: {type(exc).__name__}", flush=True)
-        return
-    with closing(connect()) as db, db:
-        for paper in pending:
-            source = metadata.get(arxiv_id(paper["arxiv"]))
-            if not source:
-                continue
+    pending = [p for p in papers if p.get("evidence") and (not p.get("published") or (
+        p.get("arxiv") and not p.get("arxiv_published")))]
+    ids = sorted({arxiv_id(p.get("arxiv")) for p in pending if not p.get("arxiv_published")} - {""})[:70]
+    metadata = {}
+    if ids:
+        try:
+            metadata = {p["arxiv"]: p for p in arxiv(ident=",".join(ids))}
+        except (OSError, ValueError, ET.ParseError) as exc:
+            print(f"arXiv date backfill unavailable: {type(exc).__name__}", flush=True)
+    volumes = {}
+    updates = {}
+    for paper in pending:
+        before = dump(paper)
+        source = metadata.get(arxiv_id(paper.get("arxiv")))
+        if source:
             for key in ("arxiv_published","arxiv_updated","version"):
                 if source.get(key):
                     paper[key] = source[key]
             if paper["venue"] == "arXiv" and not paper.get("published"):
                 paper.update((key, source[key]) for key in ("published", "date_label", "date_url"))
-            db.execute("UPDATE papers SET value=? WHERE id=?", (dump(paper), paper["id"]))
+        if not paper.get("published"):
+            address = paper.get("url") or ""
+            pmlr = re.match(r"https://proceedings[.]mlr[.]press/(v[0-9]+)/", address)
+            anthology = re.match(r"https://aclanthology[.]org/([0-9]{4}[.][a-z-]+)[.][0-9]+/?$", address)
+            if pmlr:
+                volume = "https://proceedings.mlr.press/" + pmlr[1] + "/"
+            elif anthology:
+                volume = "https://aclanthology.org/volumes/" + anthology[1] + "/"
+            else:
+                volume = ""
+            if volume and volume not in volumes:
+                try:
+                    doc = get_bytes(volume, 24_000_000).decode("utf8", "replace")
+                    volumes[volume] = proceedings_date(doc, volume) if pmlr else anthology_date(doc, paper["year"], volume)
+                except (OSError, ValueError):
+                    volumes[volume] = {}
+            paper.update(volumes.get(volume, {}))
+        after = dump(paper)
+        if after != before:
+            updates[paper["id"]] = after
+    with closing(connect()) as db, db:
+        db.executemany("UPDATE papers SET value=? WHERE id=?", [(value, ident) for ident, value in updates.items()])
 
 
 def venue_group(venue, year):
@@ -267,7 +290,7 @@ def conference_candidates(venue, year):
 
 
 def doi_key(value):
-    value = re.sub(r"^(?:https?://(?:dx\\.)?doi\\.org/|doi:\\s*)", "", url.unquote(value or "").strip(), flags=re.I)
+    value = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", url.unquote(value or "").strip(), flags=re.I)
     return value.casefold() if value.startswith("10.") else ""
 
 

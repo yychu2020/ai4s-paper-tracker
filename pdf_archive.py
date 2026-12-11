@@ -4,12 +4,14 @@ import html
 import json
 import os
 import re
+from contextlib import closing
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit, urlencode
 from urllib.request import Request, urlopen
 
-from tracker import arxiv_id, clean, get_bytes
+from tracker import arxiv_id, clean, connect, get_bytes
 
 ROOT = Path(__file__).resolve().parent
 MANIFEST = ROOT / "pdf-archive.json"
@@ -110,48 +112,66 @@ def ensure_release(token, year):
 def archive(papers, today, online=False):
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.is_file() else {}
     token = os.getenv("AI4S_ARCHIVE_TOKEN", "") if online else ""
+    if not token:
+        return manifest
     uploaded = attempts = 0
     year = today[:4]
+    retry_default = (date.fromisoformat(today) + timedelta(days=2)).isoformat()
+    retry_rejected = (date.fromisoformat(today) + timedelta(days=30)).isoformat()
     release = None
     tried = set()
-    for paper in papers:
-        candidates = list(prospects(paper))
-        if not token or uploaded >= MAX_NEW or attempts >= MAX_ATTEMPTS:
-            break
-        if any(name in manifest for name, *_ in candidates):
-            continue
-        for item in candidates:
-            name = item[0]
-            if name in tried or attempts >= MAX_ATTEMPTS:
-                continue
-            tried.add(name)
-            attempts += 1
-            try:
-                record = verify(item, paper)
-                if not record:
-                    continue
-                binary = get_bytes(record["original_pdf"], MAX_BYTES)
-                if not binary.startswith(b"%PDF-") or b"%%EOF" not in binary[-4096:]:
-                    continue
-                checksum = hashlib.sha256(binary).hexdigest()
-                if release is None:
-                    release = ensure_release(token, year)
-                existing = next((a for a in release["assets"] if a["name"] == record["name"] and
-                                 a.get("digest") == "sha256:" + checksum), None)
-                if existing is None:
-                    host = release["upload_url"].split("{", 1)[0]
-                    if not host.startswith("https://uploads.github.com/repos/" + REPOSITORY + "/releases/"):
-                        raise ValueError("Unexpected release upload address")
-                    query = urlencode({"name": record["name"], "label": record["title"][:145]})
-                    existing = github(token, host + "?" + query, "POST", binary, "application/pdf")
-                record.update(url=existing["browser_download_url"], sha256=checksum,
-                              size=len(binary), archived=today, changes="None")
-                manifest[name] = record
-                uploaded += 1
+    with closing(connect()) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS pdf_checks (name TEXT PRIMARY KEY, retry TEXT NOT NULL)")
+        postponed = {row[0] for row in db.execute("SELECT name FROM pdf_checks WHERE retry>?", (today,))}
+        for paper in papers:
+            candidates = list(prospects(paper))
+            if uploaded >= MAX_NEW or attempts >= MAX_ATTEMPTS:
                 break
-            except (ValueError, OSError) as exc:
-                print(f"PDF archive skipped {name}: {type(exc).__name__}"
-                      + (f" HTTP {exc.code}" if isinstance(exc, HTTPError) else ""), flush=True)
+            if any(name in manifest for name, *_ in candidates):
+                continue
+            for item in candidates:
+                name = item[0]
+                if name in tried or name in postponed or attempts >= MAX_ATTEMPTS:
+                    continue
+                tried.add(name)
+                attempts += 1
+                try:
+                    record = verify(item, paper)
+                    if not record:
+                        db.execute("INSERT OR REPLACE INTO pdf_checks VALUES (?,?)", (name, retry_rejected))
+                        continue
+                    binary = get_bytes(record["original_pdf"], MAX_BYTES)
+                    if not binary.startswith(b"%PDF-") or b"%%EOF" not in binary[-4096:]:
+                        db.execute("INSERT OR REPLACE INTO pdf_checks VALUES (?,?)", (name, retry_default))
+                        continue
+                except (ValueError, OSError) as exc:
+                    db.execute("INSERT OR REPLACE INTO pdf_checks VALUES (?,?)", (name, retry_default))
+                    print(f"PDF archive skipped {name}: {type(exc).__name__}"
+                          + (f" HTTP {exc.code}" if isinstance(exc, HTTPError) else ""), flush=True)
+                    continue
+                try:
+                    checksum = hashlib.sha256(binary).hexdigest()
+                    if release is None:
+                        release = ensure_release(token, year)
+                    existing = next((a for a in release["assets"] if a["name"] == record["name"] and
+                                     a.get("digest") == "sha256:" + checksum), None)
+                    if existing is None:
+                        host = release["upload_url"].split("{", 1)[0]
+                        if not host.startswith("https://uploads.github.com/repos/" + REPOSITORY + "/releases/"):
+                            raise ValueError("Unexpected release upload address")
+                        query = urlencode({"name": record["name"], "label": record["title"][:145]})
+                        existing = github(token, host + "?" + query, "POST", binary, "application/pdf")
+                    record.update(url=existing["browser_download_url"], sha256=checksum,
+                                  size=len(binary), archived=today, changes="None")
+                    manifest[name] = record
+                    uploaded += 1
+                    break
+                except (ValueError, OSError) as exc:
+                    print(f"GitHub PDF archive upload error for {name}: {type(exc).__name__}"
+                          + (f" HTTP {exc.code}" if isinstance(exc, HTTPError) else ""), flush=True)
+                    if isinstance(exc, HTTPError) and exc.code in (401, 403, 429):
+                        attempts = MAX_ATTEMPTS
+                        break
     if uploaded:
         MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print(f"GitHub PDF archive: {uploaded} new, {len(manifest)} total.", flush=True)
