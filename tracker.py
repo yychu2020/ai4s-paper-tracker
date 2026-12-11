@@ -453,6 +453,8 @@ def edition(profile_id, day=None, create=True):
         if row or not create:
             return json.loads(row["ids"]) if row else []
         profile = json.loads(db.execute("SELECT value FROM profiles WHERE id=?", (profile_id,)).fetchone()[0])
+        # The public edition uses all tracked venues, including newly added ones.
+        profile["venues"] = list(VENUES)
         seen = {paper for row in db.execute("SELECT ids FROM editions WHERE profile=? AND day>=? AND day<?",
             (profile_id, (date.fromisoformat(day) - timedelta(days=6)).isoformat(), day)) for paper in json.loads(row[0])}
         muted = {row[0] for row in db.execute("SELECT tag FROM feedback WHERE profile=?", (profile_id,))}
