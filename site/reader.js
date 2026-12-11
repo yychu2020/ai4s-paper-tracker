@@ -1,5 +1,7 @@
 
-import {listPapers, savePaper, savePDF, openPDF, removePaper, fetchPublicPDF, checkPDF} from './library.js';
+import {listPapers, savePaper, savePDF, openPDF, removePaper, fetchPublicPDF, checkPDF, setReadingStatus} from './library.js';
+import {readRule,storeRule,runCollection,states,dayOf} from './collection.js';
+import {makeArticle,copyArticle,downloadArticle} from './wechat.js';
 
 const view = document.querySelector('#view');
 const message = document.querySelector('#notice');
@@ -8,7 +10,9 @@ const featuredTopics = ['AI4S 与科学发现','科学智能体与科研工具',
 const personal = new Map();
 let feed, papers = new Map(), catalog = [];
 let shown = 25, query = '', pickedVenue = '', pickedTopic = '', pickedGrade = '', conferenceOnly = false;
-let personalQuery = '';
+let personalQuery='', personalVenue='', personalGrade='', personalStatus='', personalPDF='', personalOrder='saved';
+let rule=readRule(), collecting=false, exportDraft;
+const selected=new Set();
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const guardLink = value => {
@@ -22,7 +26,29 @@ const link = (value,text,cls='under') => {
 const paperURL = id => '#paper/' + encodeURIComponent(id);
 const topicURL = topic => '#library/' + encodeURIComponent(topic);
 const title = p => p.zh || p.title;
-const record = id => papers.get(id) || personal.get(id)?.paper;
+const canonical=id=>feed?.aliases?.[id]||id;
+const record=id=>papers.get(canonical(id))||personal.get(id)?.paper;
+const norm=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+const doi=value=>String(value||'').trim().toLowerCase().replace(/^(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)/,'');
+const samePaper=(a,b)=>canonical(a.id)===canonical(b.id) ||
+  !!(a.arxiv && a.arxiv===b.arxiv) || !!(doi(a.doi) && doi(a.doi)===doi(b.doi)) ||
+  !!(norm(a.title) && norm(a.title)===norm(b.title));
+const savedFor=paper=>[...personal.values()].filter(item=>samePaper(record(item.id)||item.paper,paper))
+  .sort((a,b)=>Number(b.hasPdf)-Number(a.hasPdf)||b.savedAt.localeCompare(a.savedAt))[0];
+const published=p=>p.published||p.arxiv_published||'';
+const dateInfo=(p,full=false)=>{
+  const date=published(p);
+  const label=p.published ? p.date_label||'论文上线' : p.arxiv_published?'arXiv 首次发布':'';
+  const address=p.published ? p.date_url : p.arxiv ? 'https://arxiv.org/abs/'+p.arxiv : '';
+  const update=p.arxiv_updated||(p.venue==='arXiv'?p.updated:'');
+  return '<p class="paper-dates"><span>上线 '+(date?(link(address,date) || escape(date)):'日期未公布')+'</span>'+
+    (full&&label?'<span>'+escape(label)+'</span>':'')+
+    (full&&p.arxiv_published&&p.arxiv_published!==date?'<span>arXiv 首发 '+escape(p.arxiv_published)+'</span>':'')+
+    (full&&update&&update!==(p.arxiv_published||date)?'<span>arXiv 更新 '+escape(update)+'</span>':'')+
+    (p.discovered?'<span>本站收录 '+escape(p.discovered)+'</span>':'')+'</p>';
+};
+const english=p=>p.zh?'<p class="en" lang="en">'+escape(p.title)+(p.zh_source==='GLM'?'<span class="title-source"> · AI 译名</span>':'')+'</p>':
+  (feed?.venues[p.venue]?.grade?'<p class="secondary title-source">中文题名待补</p>':'');
 const topicLinks = values => values.map(topic => '<a class="chip topic" href="' + topicURL(topic) + '">' + escape(topic) + '</a>').join('');
 const footer = () => '<footer class="footer">' +
   link('https://github.com/yychu2020/ai4s-paper-tracker','GitHub 项目') +
@@ -57,7 +83,7 @@ function action(name,label,id,style='') {
 }
 
 function saveButton(paper,style='') {
-  const saved=personal.get(paper.id);
+  const saved=savedFor(paper);
   return saved ? '<a class="button '+style+'" href="#collection">已加入文献库</a>' :
     action('save','加入文献库',paper.id,style);
 }
@@ -66,7 +92,7 @@ function pickCard(paper,index) {
   const detail=paperURL(paper.id);
   return '<article class="paper"><header class="paper-head"><div><div class="slot">' + names[index] +
     '</div><h3><a href="' + detail + '">' + escape(title(paper)) + '</a></h3>' +
-    (paper.zh ? '<p class="en" lang="en">' + escape(paper.title) + '</p>' : '') + chips(paper) +
+    english(paper) + chips(paper) + dateInfo(paper) +
     '</div><div class="links"><a class="button" href="' + detail + '">阅读详情</a></div></header>' +
     '<div class="fields"><div class="field"><strong>先读哪一节</strong>' + link(paper.evidence,paper.place) +
     '</div><div class="field"><strong>能借鉴什么</strong><p>' + escape(paper.transfer) +
@@ -96,7 +122,7 @@ function renderIssue(day) {
     '<div class="issue-form"><label for="issue-date">阅读日期</label><select id="issue-date">' + dates.map(date=>
       '<option value="'+escape(date)+'"'+(date===issue?' selected':'')+'>'+escape(date)+'</option>'
     ).join('') + '</select></div></header><div class="topics-bar" aria-label="热门主题"><strong>热门主题</strong>' + topicLinks(featuredTopics) +
-    '<a class="under" href="#conferences">会议 AI4S</a></div><div class="heading-row"><h2>每日三篇</h2><span>原文证据 · 迁移方法 · 实验卡</span></div>' +
+    '<a class="under" href="#conferences">会议 AI4S</a></div><div class="heading-row"><h2>每日三篇</h2>'+action('export-day','导出到公众号',issue)+'</div>' +
     '<div class="list">' + cards.map(pickCard).join('') + '</div>' + sources() + footer();
 }
 
@@ -110,7 +136,7 @@ function renderArchive() {
 
 function listRow(paper) {
   return '<article class="box library-row"><div><h2><a href="'+paperURL(paper.id)+'">'+escape(title(paper))+'</a></h2>' +
-    (paper.zh?'<p class="en" lang="en">'+escape(paper.title)+'</p>':'')+chips(paper) +
+    english(paper)+chips(paper)+dateInfo(paper) +
     '</div><div class="links"><a class="button" href="'+paperURL(paper.id)+'">'+(paper.evidence?'阅读详情':'查看题录')+'</a>'+
     saveButton(paper)+'</div></article>';
 }
@@ -164,24 +190,127 @@ function renderLibrary() {
   updateLibrary();
 }
 
+function savedGroups() {
+  const groups=[];
+  for (const item of personal.values()) {
+    const paper=record(item.id)||item.paper;
+    const found=groups.filter(group=>group.entries.some(entry=>samePaper(record(entry.id)||entry.paper,paper)));
+    const entries=[item,...found.flatMap(group=>group.entries)].sort((a,b)=>
+      Number(b.hasPdf)-Number(a.hasPdf)||b.savedAt.localeCompare(a.savedAt));
+    for (const group of found) groups.splice(groups.indexOf(group),1);
+    const primary=entries[0];
+    groups.push({paper:record(primary.id)||primary.paper,entry:primary,entries});
+  }
+  return groups;
+}
+
+function collectionRows() {
+  return savedGroups().filter(({entry,paper})=>
+    (!personalQuery||searchable(paper).includes(personalQuery)) &&
+    (!personalVenue||personalVenue===paper.venue) &&
+    (!personalGrade||(personalGrade==='none'?paper.ccf?.status!=='ranked':
+      paper.ccf?.status==='ranked'&&paper.ccf.grade===personalGrade)) &&
+    (!personalStatus||personalStatus===(entry.status||'unread')) &&
+    (!personalPDF||personalPDF===(entry.hasPdf?'local':paper.archive?'github':'missing'))
+  ).sort((a,b)=>personalOrder==='published' ?
+    published(b.paper).localeCompare(published(a.paper))||b.entry.savedAt.localeCompare(a.entry.savedAt) :
+    b.entry.savedAt.localeCompare(a.entry.savedAt));
+}
+
 function updateCollection() {
-  const rows=[...personal.values()].filter(item=>!personalQuery||searchable(record(item.id)).includes(personalQuery));
+  const rows=collectionRows();
   document.querySelector('#collection-count').textContent=rows.length+' 篇';
-  document.querySelector('#collection-list').innerHTML=rows.map(item=>{
-    const p=record(item.id);
-    return '<article class="box library-row"><div><h2><a href="'+paperURL(p.id)+'">'+escape(title(p))+'</a></h2>'+
-      chips(p,false)+'<p class="secondary">'+(item.hasPdf?'原文 PDF 已保存在此浏览器':'题录已收藏 · 可添加原文')+'</p></div><div class="links">'+
-      (item.hasPdf?action('pdf','打开已保存 PDF',p.id,'primary'):action('attach','添加 PDF',p.id,'primary'))+
-      (!item.hasPdf&&p.pdf?link(p.pdf,'原文 PDF','button'):'')+action('remove','移除',p.id,'quiet')+'</div></article>';
-  }).join('')||'<p class="loading">'+(personal.size?'没有符合条件的收藏。':'在论文详情点「加入文献库」，也可导入已有 PDF。')+'</p>';
+  const exportButton=document.querySelector('#export-selection');
+  exportButton.textContent=selected.size?'导出所选 '+selected.size+' 篇':'导出当前列表';
+  exportButton.disabled=!rows.length && !selected.size;
+  document.querySelector('#collection-list').innerHTML=rows.map(({entry,paper,entries})=>{
+    const available=entries.filter(value=>value.hasPdf);
+    const status='<select class="reading-status" data-entry="'+escape(entry.id)+'" aria-label="阅读状态">'+
+      options(states,entry.status||'unread','阅读状态')+'</select>';
+    const copies=available.map((value,index)=>action('pdf',available.length>1?'本地 PDF '+(index+1):'本地 PDF',value.id));
+    return '<article class="saved-row"><div class="saved-check"><label><input type="checkbox" data-select="'+escape(entry.id)+
+      '" aria-label="选择 '+escape(title(paper))+'"'+(selected.has(entry.id)?' checked':'')+'></label></div>'+
+      '<div class="saved-main"><h3><a href="'+paperURL(paper.id)+'">'+escape(title(paper))+'</a></h3>'+english(paper)+
+      '<div class="saved-meta"><span>'+escape([paper.venue,paper.year].filter(Boolean).join(' '))+'</span>'+gradeChip(paper)+
+      '<span>'+escape(paper.tag)+'</span></div>'+dateInfo(paper)+
+      '<p class="paper-dates">加入文献库 '+escape(dayOf(new Date(entry.savedAt)))+'</p></div>'+
+      '<div class="saved-controls"><div class="links">'+copies.join('')+
+      (paper.archive?link(paper.archive.url,'GitHub PDF','button'):'')+
+      (!entry.hasPdf?action('attach','添加 PDF',entry.id):'')+
+      (!entry.hasPdf&&paper.pdf?link(paper.pdf,'原文','button'):'')+'</div>'+
+      '<div class="links">'+status+action('remove','移除',entry.id,'quiet')+'</div></div></article>';
+  }).join('')||'<p class="loading">'+(personal.size?'没有符合条件的收藏。':'从论文详情收藏，或导入已有的 PDF。')+'</p>';
 }
 
 function renderCollection() {
-  view.innerHTML='<header class="page-heading"><h1>我的文献库</h1><p>题录和 PDF 保存在当前浏览器。更换设备或清除站点数据时，文件需要重新导入。</p></header>'+
-    '<div class="collection-tools"><label>搜索文献<input id="personal-query" type="search" value="'+escape(personalQuery)+'"></label>'+
-    action('new','导入本地 PDF','','primary')+'</div><div class="heading-row"><h2>收藏论文</h2><span id="collection-count"></span></div>'+
-    '<div id="collection-list" class="list"></div>'+footer();
+  const groups=savedGroups();
+  const withPDF=groups.filter(({entry})=>entry.hasPdf).length;
+  const mirrored=groups.filter(({entry,paper})=>!entry.hasPdf&&paper.archive).length;
+  const allVenues=[...new Set(groups.map(({paper})=>paper.venue))].filter(Boolean).sort();
+  const venues=Object.keys(feed?.venues||{});
+  view.innerHTML='<header class="page-heading"><h1>我的文献库</h1><p>题录、阅读状态和导入的文件保存在当前浏览器。</p></header>'+
+    '<div class="collection-layout"><section class="box collection-main"><header class="collection-top"><div><h2>收藏论文</h2>'+
+    '<p class="secondary">'+groups.length+' 篇收藏 · '+withPDF+' 篇有本地 PDF · '+mirrored+' 篇可从 GitHub 获取</p></div>'+
+    '<div class="links">'+action('new','导入本地 PDF','','primary')+
+    '<button type="button" id="export-selection" class="button" data-action="export-collection">导出当前列表</button></div></header>'+
+    '<div class="collection-filters"><label class="collection-search">搜索文献<input id="personal-query" type="search" placeholder="中英文题名、主题、DOI" value="'+escape(personalQuery)+'"></label>'+
+    '<label>来源<select id="personal-venue">'+options(allVenues,personalVenue,'全部来源')+'</select></label>'+
+    '<label>CCF<select id="personal-grade">'+options(['A','B','C',['none','无等级或待核实']],personalGrade,'全部等级')+'</select></label>'+
+    '<label>状态<select id="personal-status">'+options(states,personalStatus,'全部状态')+'</select></label>'+
+    '<label>原文<select id="personal-pdf">'+options([['local','本地 PDF'],['github','有 GitHub PDF'],['missing','待补 PDF']],personalPDF,'全部原文')+'</select></label>'+
+    '<label>排序<select id="personal-order"><option value="saved">最近加入</option><option value="published"'+(personalOrder==='published'?' selected':'')+'>最近上线</option></select></label>'+
+    '</div><div class="collection-list-count" id="collection-count"></div><div id="collection-list"></div></section>'+
+    '<aside class="box collection-rule"><h2>定期收录</h2><p>按研究主题或来源，把最新题录加入文献库。公开目录每日检查更新，打开本站后自动补收。</p>'+
+    '<form id="rule-form"><label>频率<select name="frequency">'+options([['daily','每天'],['weekly','每周']],rule.frequency,'关闭自动收录')+'</select></label>'+
+    '<label>主题<select name="topic">'+options(feed?.topics||[],rule.topic,'全部主题')+'</select></label>'+
+    '<label>来源<select name="venue">'+options(venues,rule.venue,'全部来源')+'</select></label>'+
+    '<label>CCF 等级<select name="grade">'+options(['A','B','C'],rule.grade,'全部等级')+'</select></label>'+
+    '<div class="links"><button class="button primary" type="submit"'+(!feed?' disabled':'')+'>保存规则</button>'+
+    action('collect','收录当前匹配','','')+'</div></form>'+
+    '<p class="secondary">'+(rule.lastRun?'上次收录 '+escape(rule.lastDay)+' · 新增 '+Number(rule.lastCount||0)+' 篇':'自动收录保存题录，可从论文行打开已归档的 PDF。')+'</p></aside></div>'+footer();
   updateCollection();
+}
+
+async function collect({manual=false,batch=false,settings=rule}={}) {
+  if (collecting || !feed) return;
+  collecting=true;
+  try {
+    const result=await runCollection(settings, feed, catalog, savedFor, {
+      manual,batch,onSaved:entry=>personal.set(entry.id,entry),
+    });
+    if (!result) return;
+    const current=readRule();
+    const unchanged=['frequency','venue','grade','topic'].every(key=>(current[key]||'')===(settings[key]||''));
+    if (unchanged) rule=storeRule({...current,lastDay:result.lastDay,lastCount:result.lastCount,lastRun:result.lastRun});
+    if (manual||result.count) notice('定期收录新增 '+result.count+' 篇。');
+    if(location.hash==='#collection') renderCollection();
+  } catch (error) {notice(error.message||'自动收录暂未完成，稍后可重试。');}
+  finally {collecting=false;}
+}
+
+function ruleFrom(form) {
+  const fields=new FormData(form);
+  return Object.fromEntries(['frequency','topic','venue','grade'].map(name=>[name,fields.get(name)||'']));
+}
+
+function showExport(title,items,intro='') {
+  if (!items.length) {notice('请选择要导出的论文。');return;}
+  exportDraft={title,items,intro};
+  const dialog=document.querySelector('#export-dialog');
+  dialog.querySelector('#export-title-input').value=title;
+  dialog.querySelector('#export-ai').checked=true;
+  dialog.querySelector('#export-status').textContent='';
+  previewExport();
+  dialog.showModal();
+}
+
+function draftArticle() {
+  const name=document.querySelector('#export-title-input').value.trim()||exportDraft.title;
+  return makeArticle(name,exportDraft.items,{intro:exportDraft.intro,includeAI:document.querySelector('#export-ai').checked});
+}
+
+function previewExport() {
+  document.querySelector('#export-preview').innerHTML=draftArticle().html;
 }
 
 function panel(label,body) {
@@ -203,23 +332,25 @@ function renderPaper(id) {
     view.innerHTML='<p class="loading">未找到这篇论文。<a class="under" href="#library">查看论文目录</a></p>';
     return;
   }
-  const saved=personal.get(id);
+  const saved=savedFor(p);
   const related=(p.related||[]).map(record).filter(Boolean);
   const details='<section class="box article-box"><h2>研读原文</h2>'+
     (p.evidence?'<p class="evident">'+escape(p.kind)+'</p><p>'+link(p.evidence,p.place)+'</p><p>'+escape(p.fact)+'</p>':'')+
     '<div class="links">'+saveButton(p,'primary')+
-    (saved?.hasPdf?action('pdf','打开已保存 PDF',p.id):saved?action('attach','添加 PDF',p.id):'')+
+    (saved?.hasPdf?action('pdf','打开已保存 PDF',saved.id):saved?action('attach','添加 PDF',saved.id):'')+
     link(p.url,'来源题录','button')+link(p.pdf,'打开原文 PDF','button')+
+    (p.archive?link(p.archive.url,'GitHub PDF','button'):'')+action('export-paper','导出到公众号',p.id)+
     (p.arxiv?link('https://arxiv.org/abs/'+encodeURI(p.arxiv),'arXiv 版本','button'):'')+'</div>'+
-    (p.authors?'<p class="muted">'+escape(p.authors)+'</p>':'')+'</section>';
+    (p.authors?'<p class="muted">'+escape(p.authors)+'</p>':'')+
+    (p.archive?'<p class="secondary">GitHub 保存原文版本。'+link(p.archive.source,'归档版本')+' · '+link(p.archive.license_url,p.archive.license)+'</p>':'')+'</section>';
   const analysis=p.evidence?'<div class="stack">'+panel('迁移假设',p.transfer)+panel('适配难点',p.caveat)+
     panel('最小验证',p.experiment)+aiPanel(p)+panel('继续验证的条件',p.decision)+
     (related.length?'<section class="box article-box"><h2>相近工作</h2><ul>'+related.map(item=>
       '<li><a class="under" href="'+paperURL(item.id)+'">'+escape(title(item))+'</a><p class="secondary">'+
       escape(item.fact)+'</p></li>').join('')+'</ul></section>':'')+'</div>':'';
   view.innerHTML='<div class="links"><a class="button" href="#library">论文目录</a><a class="button" href="#collection">我的文献库</a></div>'+
-    '<header class="page-heading"><h1>'+escape(title(p))+'</h1>'+(p.zh?'<p class="en" lang="en">'+escape(p.title)+'</p>':'')+
-    chips(p)+'</header><div class="detail">'+details+analysis+'</div>'+footer();
+    '<header class="page-heading"><h1>'+escape(title(p))+'</h1>'+english(p)+
+    chips(p)+dateInfo(p,true)+'</header><div class="detail">'+details+analysis+'</div>'+footer();
 }
 
 function render() {
@@ -273,7 +404,29 @@ function filePicker(paper) {
 }
 
 view.addEventListener('change',event=>{
-  const {id,value}=event.target;
+  const {id,value,dataset}=event.target;
+  if (dataset.select) {
+    if (event.target.checked) selected.add(dataset.select); else selected.delete(dataset.select);
+    document.querySelector('#export-selection').textContent=selected.size?'导出所选 '+selected.size+' 篇':'导出当前列表';
+    return;
+  }
+  if (dataset.entry) {
+    setReadingStatus(dataset.entry,value).then(entry=>{
+      if (!entry) return;
+      personal.set(entry.id,entry);
+      if(location.hash==='#collection') updateCollection();
+    }).catch(error=>notice(error.message));
+    return;
+  }
+  if(id.startsWith('personal-')&&id!=='personal-query') {
+    if(id==='personal-venue') personalVenue=value;
+    else if(id==='personal-grade') personalGrade=value;
+    else if(id==='personal-status') personalStatus=value;
+    else if(id==='personal-pdf') personalPDF=value;
+    else if(id==='personal-order') personalOrder=value;
+    updateCollection();
+    return;
+  }
   if(id==='issue-date') {location.hash='#day/'+value;return;}
   if(id==='venue') pickedVenue=value;
   else if(id==='topic') pickedTopic=value;
@@ -294,7 +447,21 @@ view.addEventListener('click',async event=>{
   if(!button) return;
   const {action:job,id}=button.dataset;
   const paper=record(id);
-  if(job==='new'||job==='attach') {filePicker(paper);return;}
+  if(job==='export-day' && feed?.editions[id]) {
+    showExport('研图 AI4S 每日三篇 · '+id,feed.editions[id].map(record),'阅读定位、方法借鉴和最小验证。');
+    return;
+  }
+  if(job==='export-paper' && paper) {showExport(title(paper),[paper]);return;}
+  if(job==='export-collection') {
+    const rows=selected.size?savedGroups().filter(({entry})=>selected.has(entry.id)):collectionRows();
+    showExport('研图 AI4S · 文献清单',rows.map(({paper})=>paper));
+    return;
+  }
+  if(job==='collect') {
+    await collect({manual:true,batch:true,settings:ruleFrom(document.querySelector('#rule-form'))});
+    return;
+  }
+  if(job==='new'||job==='attach') {filePicker(job==='attach'&&paper?{...paper,id}:paper);return;}
   if(job==='pdf') {
     // Open the tab in the click gesture, before the asynchronous browser-storage read.
     const tab=window.open('about:blank','_blank');
@@ -315,19 +482,22 @@ view.addEventListener('click',async event=>{
     if(job==='remove') {
       await removePaper(id);
       personal.delete(id);
+      selected.delete(id);
       notice('已从我的文献库移除。');
       render();
     } else if(job==='save'&&paper) {
-      personal.set(id,await savePaper(paper));
+      if (savedFor(paper)) {notice("这篇论文已在文献库。");return;}
+      personal.set(paper.id,await savePaper(paper));
+      if (location.hash.startsWith("#paper/")) render();
       notice('题录已收藏，正在尝试保存公开 PDF。');
       const original=await fetchPublicPDF(paper);
       if(original) {
-        personal.set(id,await savePDF(paper,original));
+        if (personal.has(paper.id)) personal.set(paper.id,await savePDF(paper,original));
         notice('题录和原文 PDF 已保存在我的文献库。');
       } else {
         notice('题录已收藏。可打开原文下载后，在文献库点「添加 PDF」。');
       }
-      render();
+      if(location.hash.startsWith("#paper/")||location.hash==="#collection") render();
     }
   }catch(error){notice(error.message||'浏览器未能完成操作。');}
   finally{button.disabled=false;}
@@ -339,26 +509,67 @@ window.addEventListener('hashchange',()=>{
   else window.scrollTo(0,0);
 });
 
+view.addEventListener('submit',async event=>{
+  if (event.target.id!=='rule-form') return;
+  event.preventDefault();
+  try {
+    const settings=ruleFrom(event.target);
+    const similar=['frequency','venue','grade','topic'].every(key=>(settings[key]||'')===(rule[key]||''));
+    rule=storeRule(similar?{...rule,...settings}:settings);
+    notice(settings.frequency?'定期收录规则已保存。':'自动收录已关闭。');
+    renderCollection();
+    if (settings.frequency) await collect();
+  } catch (error) {notice(error.message);}
+});
+
+const exportDialog=document.querySelector('#export-dialog');
+exportDialog.addEventListener('input',previewExport);
+exportDialog.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-export]');
+  if (!button) return;
+  const article=draftArticle();
+  const status=document.querySelector('#export-status');
+  try {
+    if (button.dataset.export==='html') {
+      downloadArticle(article);
+      status.textContent='已下载 HTML 文件。';
+    } else {
+      await copyArticle(article,button.dataset.export==='rich');
+      status.textContent='已复制，可粘贴至微信公众平台编辑器。';
+    }
+  } catch {
+    status.textContent='浏览器未允许写入剪贴板，可以下载 HTML。';
+  }
+});
+
 const savedRequest=listPapers().then(rows=>rows.forEach(entry=>personal.set(entry.id,entry))).catch(()=>{});
-fetch('./digest.json',{cache:'no-cache'}).then(response=>{
-  if(!response.ok) throw Error('Digest request failed');
-  return response.json();
-}).then(async value=>{
-  feed=value;
+
+async function loadFeed() {
+  const response=await fetch('./digest.json',{cache:'no-cache'});
+  if (!response.ok) throw Error('Digest request failed');
+  feed=await response.json();
   const ranked=Object.values(feed.cards);
   const priority=new Map(feed.editions[feed.today].map((id,index)=>[id,index]));
   ranked.sort((a,b)=>(priority.get(a.id)??4)-(priority.get(b.id)??4)||
     (b.kind==='已校读')-(a.kind==='已校读')||(b.year||0)-(a.year||0));
   papers=new Map(ranked.map(p=>[p.id,p]));
-  for(const item of feed.catalog) if(!papers.has(item.id)) papers.set(item.id,item);
+  for (const item of feed.catalog) if (!papers.has(item.id)) papers.set(item.id,item);
   catalog=[...papers.values()];
+}
+
+loadFeed().then(async()=>{
   await savedRequest;
   render();
+  await collect();
 }).catch(async()=>{
   await savedRequest;
-  if(location.hash==='#collection'||location.hash.startsWith('#paper/')) {
-    render();
-    return;
-  }
+  if(location.hash==='#collection'||location.hash.startsWith('#paper/')) {render();return;}
   view.innerHTML='<p class="loading">暂时无法载入清单。<a class="under" href="#collection">打开我的文献库</a></p>';
 });
+
+setInterval(async()=>{
+  rule=readRule();
+  if (!rule.frequency) return;
+  try {await loadFeed();await collect();}
+  catch { /* Keep the last successfully loaded feed until the next refresh. */ }
+}, 20*60*1000);

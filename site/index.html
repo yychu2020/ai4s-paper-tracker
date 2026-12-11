@@ -35,5 +35,22 @@
       <noscript><p>请启用 JavaScript 查看阅读清单。</p></noscript>
     </main>
   </div>
+  <dialog id="export-dialog" class="export-dialog" aria-labelledby="export-dialog-title">
+    <header><div><h2 id="export-dialog-title">导出到公众号</h2>
+      <p>复制富文本后，粘贴到微信公众平台编辑器。</p></div>
+      <form method="dialog"><button type="submit" class="button" aria-label="关闭导出">关闭</button></form>
+    </header>
+    <div class="export-options">
+      <label>文章标题<input id="export-title-input" type="text" maxlength="140"></label>
+      <label class="export-checkbox"><input id="export-ai" type="checkbox"> 包含 GLM 分析</label>
+    </div>
+    <div id="export-preview" class="export-preview" aria-label="导出预览"></div>
+    <div class="links export-buttons">
+      <button type="button" data-export="rich" class="button primary">复制公众号富文本</button>
+      <button type="button" data-export="text" class="button">复制纯文本</button>
+      <button type="button" data-export="html" class="button">下载 HTML</button>
+    </div>
+    <p id="export-status" role="status" class="secondary"></p>
+  </dialog>
 </body>
 </html>

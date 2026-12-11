@@ -5,6 +5,8 @@ import json
 import re
 import urllib.parse as url
 
+from publication import anthology_date, crossref_date, proceedings_date
+
 CCF_HOME = "https://www.ccf.org.cn/Academic_Evaluation/By_category/"
 CCF_FINAL = "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf"
 CORE = ("ICLR", "ICML", "NeurIPS")
@@ -73,6 +75,7 @@ def anthology(venue,year,load):
             if track==tracks[0]:
                 raise
             continue
+        publication = anthology_date(document, year, f"{base}/volumes/{volume}/")
         pattern=(r'<a\b[^>]*\bhref\s*=\s*["\']?(?:https://aclanthology\.org)?/('+
                  re.escape(volume)+r'\.(\d+))/?(?:["\']|(?=\s|>))[^>]*>(.*?)</a>')
         matches=list(re.finditer(pattern,document,re.I|re.S))
@@ -86,8 +89,8 @@ def anthology(venue,year,load):
             abstract=re.search(r'<div\b[^>]*\bid=["\'][^"\']+["\'][^>]*>\s*(?:<[^>]+>\s*)*(<p\b.*?)</div>',nearby,re.S)
             if not abstract:
                 abstract=re.search(r"<p(?:\s[^>]*)?>(.{100,}?)</p>",nearby,re.S)
-            yield make(venue,year,ident,title,f"{base}/{ident}/",f"{base}/{ident}.pdf",
-                       labels[track],abstract[1] if abstract else "")
+            yield dict(make(venue,year,ident,title,f"{base}/{ident}/",f"{base}/{ident}.pdf",
+                            labels[track],abstract[1] if abstract else ""), **publication)
 
 
 def cvpr(year,load):
@@ -130,6 +133,7 @@ def dedicated_pmlr(venue,year,load):
             raise ValueError("当年 PMLR 论文集尚未收录")
         path=match[1]
     document=load(path,16_000_000).decode("utf8","replace")
+    publication = proceedings_date(document, path)
     for block in document.split('<div class="paper">')[1:]:
         title=re.search(r'<p class="title">(.*?)</p>',block,re.S)
         article=re.search(r'href="([^"]+\.html)"[^>]*>[^<]*abs',block,re.I)
@@ -137,8 +141,8 @@ def dedicated_pmlr(venue,year,load):
         authors=re.search(r'<span class="authors">(.*?)</span>',block,re.S)
         if title and article:
             ident=article[1].rsplit("/",1)[-1][:-5]
-            yield make(venue,year,ident,title[1],url.urljoin(path,article[1]),
-                       pdf[1] if pdf else "",authors=authors[1] if authors else "")
+            yield dict(make(venue,year,ident,title[1],url.urljoin(path,article[1]),
+                            pdf[1] if pdf else "",authors=authors[1] if authors else ""), **publication)
 
 
 def aaai(year,load):
@@ -157,7 +161,10 @@ def aaai(year,load):
             landing=f"https://ojs.aaai.org/index.php/AAAI/article/view/{ident}"
             pdf=next((value.get("URL","") for value in item.get("link",[]) if "/article/download/" in value.get("URL","")), "")
             authors="; ".join(f"{a.get('given','')} {a.get('family','')}" for a in item.get("author",[]))
-            yield make("AAAI",year,ident,item["title"][0],landing,pdf,"论文集 · 轨道待核实",item.get("abstract",""),authors,doi)
+            publication = crossref_date(item)
+            if publication:
+                publication["date_url"] = "https://doi.org/" + doi
+            yield dict(make("AAAI",year,ident,item["title"][0],landing,pdf,"论文集 · 轨道待核实",item.get("abstract",""),authors,doi), **publication)
 
 
 def collect(venue,year,load):

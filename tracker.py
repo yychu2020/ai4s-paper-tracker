@@ -14,6 +14,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from publication import proceedings_date
 from topics import CHEMISTRY, SCIENCE, topics_for
 from conferences import CORE, EXTENDED, collect, grading
 
@@ -129,7 +130,7 @@ def classify(paper):
 
 
 def arxiv(search=None, ident=None):
-    params = {"max_results": 1, "id_list": ident} if ident else dict(
+    params = {"max_results": len(ident.split(",")), "id_list": ident} if ident else dict(
         search_query=search, start=0, max_results=65, sortBy="lastUpdatedDate", sortOrder="descending")
     atom = "{http://www.w3.org/2005/Atom}"
     ext = "{http://arxiv.org/schemas/atom}"
@@ -145,8 +146,33 @@ def arxiv(search=None, ident=None):
                    year=int(published[:4]), track="预印本", url="https://arxiv.org/abs/" + ident,
                    pdf="https://arxiv.org/pdf/" + version, arxiv=ident, version=version,
                    doi=entry.findtext(ext + "doi", default=""), journal=entry.findtext(ext + "journal_ref", default=""),
-                   published=published, updated=updated, abstract=clean(field("summary")),
+                   published=published, arxiv_published=published, arxiv_updated=updated,
+                   date_label="arXiv 首次发布", date_url="https://arxiv.org/abs/" + ident,
+                   updated=updated, abstract=clean(field("summary")),
                    authors="; ".join(a.findtext(atom + "name", "") for a in entry.findall(atom + "author")))
+
+
+def backfill_publication(papers):
+    pending = [p for p in papers if p.get("evidence") and p.get("arxiv") and not p.get("arxiv_published")]
+    ids = sorted({arxiv_id(p["arxiv"]) for p in pending} - {""})[:70]
+    if not ids:
+        return
+    try:
+        metadata = {p["arxiv"]: p for p in arxiv(ident=",".join(ids))}
+    except (OSError, ValueError, ET.ParseError) as exc:
+        print(f"arXiv date backfill unavailable: {type(exc).__name__}", flush=True)
+        return
+    with closing(connect()) as db, db:
+        for paper in pending:
+            source = metadata.get(arxiv_id(paper["arxiv"]))
+            if not source:
+                continue
+            for key in ("arxiv_published","arxiv_updated","version"):
+                if source.get(key):
+                    paper[key] = source[key]
+            if paper["venue"] == "arXiv" and not paper.get("published"):
+                paper.update((key, source[key]) for key in ("published", "date_label", "date_url"))
+            db.execute("UPDATE papers SET value=? WHERE id=?", (dump(paper), paper["id"]))
 
 
 def venue_group(venue, year):
@@ -171,11 +197,14 @@ def from_openreview(note):
         track = "专题轨道"
     if "workshop" in (display + group).lower():
         track = "Workshop · 状态待核实"
+    public_date = note.get("odate")
+    published = datetime.fromtimestamp(public_date / 1000, CN).date().isoformat() if public_date else ""
     return dict(id="or-" + forum, title=clean(field("title")), venue=venue, year=year or primary.year,
                 track=track, url="https://openreview.net/forum?id=" + forum, pdf="https://openreview.net/pdf?id=" + forum,
                 arxiv=arxiv_id(str(field("arxiv"))) or arxiv_id(str(field("preprint"))),
                 authors="; ".join(field("authors") or []), abstract=clean(field("abstract")),
-                published="", updated=updated.date().isoformat(), source_status=display)
+                published=published, date_label="OpenReview 首次公开", date_url="https://openreview.net/forum?id=" + forum,
+                updated=updated.date().isoformat(), source_status=display)
 
 
 def conference(venue, year):
@@ -200,6 +229,7 @@ def published_index(venue, year):
     if venue == "ICML" and year == 2026:
         root = "https://proceedings.mlr.press/v306/"
         xml = get_bytes(root, 16_000_000).decode("utf-8", "replace")
+        publication = proceedings_date(xml, root)
         for chunk in xml.split('<div class="paper">')[1:]:
             title = re.search(r'<p class="title">(.*?)</p>', chunk, re.S)
             detail = re.search(r'href="([^"]+\.html)"[^>]*>[^<]*abs', chunk, re.I)
@@ -209,7 +239,7 @@ def published_index(venue, year):
                 results.append(dict(id="pmlr-" + detail[1].rsplit("/", 1)[-1].removesuffix(".html"),
                                     title=clean(title[1]), venue=venue, year=year, track="主会",
                                     url=url.urljoin(root, detail[1]), pdf=pdf[1] if pdf else "", arxiv="",
-                                    authors=clean(authors[1]) if authors else "", abstract="", source_status="PMLR 会议论文集"))
+                                    authors=clean(authors[1]) if authors else "", abstract="", source_status="PMLR 会议论文集", **publication))
         if results:
             return results
     root = "https://" + domain + f"/Downloads/{year}"
@@ -236,25 +266,113 @@ def conference_candidates(venue, year):
 
 
 
+def doi_key(value):
+    value = re.sub(r"^(?:https?://(?:dx\\.)?doi\\.org/|doi:\\s*)", "", url.unquote(value or "").strip(), flags=re.I)
+    return value.casefold() if value.startswith("10.") else ""
+
+
+def identities(paper):
+    ident = arxiv_id(paper.get("arxiv")) or arxiv_id(paper.get("version"))
+    doi = doi_key(paper.get("doi"))
+    normalized = titlekey(paper["title"])
+    for category, key in (("arxiv", ident), ("doi", doi), ("title", normalized)):
+        if key:
+            yield category, key
+
+
+def paper_quality(paper):
+    return (paper.get("kind") == "已校读", grading(paper)["status"] == "ranked",
+            paper["venue"] in (*CORE, *EXTENDED), bool(paper.get("evidence")), bool(paper.get("pdf")))
+
+
+def merge_records(preferred, alternate):
+    merged = dict(preferred)
+    for key, value in alternate.items():
+        if value and not merged.get(key) and (key not in ("place", "fact", "transfer", "experiment", "caveat", "decision", "evidence", "kind")
+            or not preferred.get("evidence")):
+            merged[key] = value
+    if not preferred.get("evidence") and alternate.get("evidence"):
+        merged.update(kind=alternate["kind"], tag=alternate["tag"], role=alternate["role"])
+    for candidate in (preferred, alternate):
+        if candidate["venue"] == "arXiv" and candidate.get("published"):
+            merged["arxiv_published"] = candidate.get("arxiv_published") or candidate["published"]
+            merged["arxiv_updated"] = candidate.get("arxiv_updated") or candidate.get("updated", "")
+    dated = [p for p in (preferred, alternate) if p.get("published") and p["venue"] == preferred["venue"]]
+    if dated:
+        source = max(dated, key=lambda p: (p.get("date_label", "").startswith("PMLR"), len(p["published"])))
+        for key in ("published", "date_label", "date_url"):
+            merged[key] = source.get(key, "")
+    elif preferred["venue"] != alternate["venue"]:
+        for key in ("published", "date_label", "date_url"):
+            merged.pop(key, None)
+    dates = [p["discovered"] for p in (preferred, alternate) if p.get("discovered")]
+    if dates:
+        merged["discovered"] = min(dates)
+    return merged
+
+
+def distinct(records):
+    """Join all strong identity matches, including bridges between two earlier IDs."""
+    records = list(records)
+    parents = {p["id"]: p["id"] for p in records}
+    keys = {}
+
+    def root(ident):
+        while parents[ident] != ident:
+            parents[ident] = parents[parents[ident]]
+            ident = parents[ident]
+        return ident
+
+    for paper in records:
+        for key in identities(paper):
+            match = keys.setdefault(key, paper["id"])
+            parents[root(paper["id"])] = root(match)
+    groups = {}
+    for paper in records:
+        groups.setdefault(root(paper["id"]), []).append(paper)
+    papers, aliases = {}, {}
+    for group in groups.values():
+        ordered = sorted(group, key=paper_quality, reverse=True)
+        winner = ordered[0]
+        for item in ordered[1:]:
+            winner = merge_records(winner, item)
+            aliases[item["id"]] = winner["id"]
+        papers[winner["id"]] = winner
+    return papers, aliases
+
+
 def put(db, incoming):
     incoming = dict(incoming)
+    incoming["arxiv"] = arxiv_id(incoming.get("arxiv"))
+    incoming["doi"] = doi_key(incoming.get("doi"))
     normalized = titlekey(incoming["title"])
-    found = db.execute("SELECT value FROM papers WHERE id = ? OR titlekey = ?", (incoming["id"], normalized)).fetchall()
-    if not found and incoming.get("arxiv"):
-        found = db.execute("SELECT value FROM papers WHERE json_extract(value,'$.arxiv')=?",(incoming["arxiv"],)).fetchall()
+    found = db.execute(
+        """SELECT value FROM papers WHERE id=? OR titlekey=?
+        OR (?<>'' AND json_extract(value,'$.arxiv')=?)
+        OR (?<>'' AND lower(json_extract(value,'$.doi'))=?)""",
+        (incoming["id"], normalized, incoming["arxiv"], incoming["arxiv"], incoming["doi"], incoming["doi"])
+    ).fetchall()
     current = [json.loads(row["value"]) for row in found]
     if current:
-        old = max(current, key=lambda x: (x.get("kind") == "已校读", x["venue"] in (*CORE, *EXTENDED)))
+        old = max(current, key=paper_quality)
         incoming["id"] = old["id"]
-        incoming["discovered"] = old.get("discovered", "")
-        if (old["venue"] in (*CORE, *EXTENDED) and incoming["venue"] not in (*CORE, *EXTENDED)) or (
-            grading(old)["status"] == "ranked" and grading(incoming)["status"] != "ranked"
-        ):
-            for key in ("venue", "track", "url", "pdf", "year"):
-                incoming.pop(key, None)
-        merged = {**old, **{k: v for k, v in incoming.items() if v not in ("", None)}}
-        if old.get("evidence"):
-            merged["pdf"], merged["title"] = old["pdf"], old["title"]
+        dated = incoming.get("published")
+        if dated and old["venue"] == incoming["venue"] and (not old.get("published") or len(dated) >= len(old["published"])):
+            old.update((key, incoming.get(key)) for key in ("published", "date_label", "date_url"))
+        current_version = incoming.get("version","")
+        if current_version:
+            old["version"] = current_version
+            old["arxiv_updated"] = incoming.get("arxiv_updated") or old.get("arxiv_updated", "")
+        protect = old.get("evidence") or paper_quality(old) > paper_quality(incoming)
+        if incoming["venue"] == "arXiv" and old["venue"] != "arXiv":
+            protect = True
+        if protect and old["venue"] == "arXiv" and grading(incoming)["status"] == "ranked":
+            protect = False
+        preferred, alternate = (old, incoming) if protect else (incoming, old)
+        merged = merge_records(preferred, alternate)
+        merged["id"] = old["id"]
+        if old.get("evidence") and old.get("pdf") and not merged.get("pdf"):
+            merged["pdf"] = old["pdf"]
     else:
         tag, direct = classify(incoming)
         merged = dict(incoming, tag=tag, role="精读" if direct else "跨领域", discovered=TODAY(), kind="题录筛选")
@@ -316,11 +434,11 @@ def refresh():
         ]
     for name, provider in providers.items():
         last = status.get(name, {})
-        if last.get("checked") == TODAY() or (
-            name != "arXiv" and last.get("ok") and last["checked"] > (date.fromisoformat(TODAY()) - timedelta(days=3)).isoformat()
+        if (last.get("schema") == 2 and last.get("checked") == TODAY()) or (
+            name != "arXiv" and last.get("schema") == 2 and last.get("ok") and last["checked"] > (date.fromisoformat(TODAY()) - timedelta(days=3)).isoformat()
         ):
             continue
-        state = {"checked": TODAY(), "ok": False, "kept": last.get("kept", 0), "last_success": last.get("last_success")}
+        state = {"schema": 2, "checked": TODAY(), "ok": False, "kept": last.get("kept", 0), "last_success": last.get("last_success")}
         try:
             papers = []
             for paper in provider():
@@ -383,9 +501,6 @@ PLAYBOOKS = {
     "风险校准": ("借用样本排序或置信度，确定哪些路径应交回 DFT。", "冻结势，用独立校准和测试路径对比原有、随机和新规则。在相同 DFT 回退次数下报告漏检率、覆盖率和势垒误差。", "用路径为单位评估；跨表面分布漂移时重新估计风险。"),
     "势能面诊断": ("在已有路径附近检查势能和力是否有不连续或伪极值。", "固定 MLIP，对两条留出路径各做 7–11 点键长扰动。画能量与切向力，并用已有 DFT 图像核验。", "记录假峰位置和最高能量图像误差；只给重复出现的异常补 DFT。"),
     "局域等变图": ("用同样的周期邻居表对比几何消息传递方式。", "冻结数据和单卡预算；按吸附物或路径留出。在同一截断和能量梯度力设定下比较原模型与新模块。", "同时记录力 MAE、势垒与旋转一致性，避免由随机帧切分挑选模型。"),
-    "增强采样": r"enhanced.sampl|stein kerneli[sz]ed|boltzmann generat|metadynamics|rare.event sampl",
-    "生成式扩散": r"diffcsp|equivariant diffusion|diffusion model|score.based generat",
-    "流匹配与生成流": r"flow.matching|normalizing flow|gflownet",
     "迁移微调": ("用等量标签重做微调对照，检验数据构成和模型更新策略。", "固定初始权重，比较未微调、同预算随机采样和新策略微调。留出一种吸附物及两条路径。", "报告力 MAE、势垒误差与 GPU 小时，再决定是否扩展数据。"),
     "过渡态搜索": ("把方法用作现有 DFT 路径计算的候选结构生成器。", "指定两条已收敛的 DFT 路径，比较原流程和新方法提议加 DFT 精修，固定端点和收敛准则。", "核验驻点身份及反应方向，统计 DFT 力调用和势垒差。"),
     "跨域基准": ("借用任务定义或切分方式建立表面 MLIP 对照。", "固定现有势和另一个公开势，在按吸附物与路径成组的 DFT 留出集对比。", "按体系报告能量、力、势垒及推理耗时，留存坏样本。"),
@@ -436,7 +551,7 @@ def score(paper, profile, muted, seen):
     profile_words = set(re.findall(r"[a-zA-Z][a-zA-Z0-9-]{2,}", (profile["problem"] + " " + profile["methods"]).lower()))
     personal = author or any(word in text for word in profile_words)
     recency = 0
-    if paper.get("updated"):
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", paper.get("updated", "")):
         recency = max(0, 21 - (date.fromisoformat(TODAY()) - date.fromisoformat(paper["updated"])).days) / 8
     points = [min(5, 2 + int(direct or chemistry) + int(niche) + int(personal)),
               4 if tag in PLAYBOOKS else 2,
@@ -458,7 +573,9 @@ def edition(profile_id, day=None, create=True):
         seen = {paper for row in db.execute("SELECT ids FROM editions WHERE profile=? AND day>=? AND day<?",
             (profile_id, (date.fromisoformat(day) - timedelta(days=6)).isoformat(), day)) for paper in json.loads(row[0])}
         muted = {row[0] for row in db.execute("SELECT tag FROM feedback WHERE profile=?", (profile_id,))}
-        available = [paper for paper in catalog(db) if allowed(paper, profile)]
+        canonical, aliases = distinct(catalog(db))
+        seen = {aliases.get(ident, ident) for ident in seen}
+        available = [paper for paper in canonical.values() if allowed(paper, profile)]
     ranked = sorted(available, key=lambda p: (-score(p, profile, muted, seen)[1], p["id"]))
     shortlist = [paper for paper in ranked if paper.get("evidence")]
     attempts = 0

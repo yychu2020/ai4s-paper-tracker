@@ -66,7 +66,7 @@ export async function savePDF(paper, rawBlob) {
     const catalogue=tx.objectStore('papers');
     const current=catalogue.get(paper.id);
     current.onsuccess=()=>{
-      const updated={id:paper.id,paper,hasPdf:true,pdfBytes:blob.size,
+      const updated={...current.result,id:paper.id,paper,hasPdf:true,pdfBytes:blob.size,
         savedAt:current.result?.savedAt || new Date().toISOString()};
       catalogue.put(updated);
       tx.objectStore('pdfs').put(blob,paper.id);
@@ -84,6 +84,19 @@ export function openPDF(id) {
   });
 }
 
+export function setReadingStatus(id,status) {
+  return transact(['papers'],'readwrite',(tx,done)=>{
+    const store=tx.objectStore('papers');
+    const request=store.get(id);
+    request.onsuccess=()=>{
+      if (!request.result) return;
+      const entry={...request.result,status};
+      store.put(entry);
+      done(entry);
+    };
+  });
+}
+
 export function removePaper(id) {
   return transact(['papers','pdfs'],'readwrite', tx => {
     tx.objectStore('papers').delete(id);
@@ -94,11 +107,12 @@ export function removePaper(id) {
 const knownOrigins=new Set([
   'arxiv.org','export.arxiv.org','openreview.net','proceedings.mlr.press','proceedings.iclr.cc',
   'proceedings.neurips.cc','aclanthology.org','openaccess.thecvf.com','raw.githubusercontent.com',
-  'ojs.aaai.org','ijcai.org','www.ijcai.org',
+  'ojs.aaai.org','ijcai.org','www.ijcai.org','github.com',
 ]);
 
 function candidates(paper) {
   const result=new Set();
+  if (paper.archive?.url?.startsWith('https://github.com/yychu2020/ai4s-paper-tracker/releases/download/')) result.add(paper.archive.url);
   if (paper.pdf) result.add(paper.pdf);
   if (paper.arxiv && /^(?:\d{4}\.\d{4,5}|[a-z-]+\/\d{7})$/i.test(paper.arxiv)) {
     result.add('https://arxiv.org/pdf/'+paper.arxiv);

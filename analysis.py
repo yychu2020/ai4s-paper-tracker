@@ -84,6 +84,14 @@ def complete(key, model, paper, evidence):
         "temperature": 0.25,
         "thinking": {"type": "disabled"},
     }
+    response, tokens = request_json(key, body)
+    if any(not isinstance(response.get(field), str) or len(response[field].strip()) < 12 for field in FIELDS):
+        raise ValueError("AI analysis fields missing")
+    fields = {field: response[field].strip()[:700] for field in FIELDS}
+    return fields, tokens
+
+
+def request_json(key, body):
     req = urllib.request.Request(API, method="POST", data=json.dumps(body, ensure_ascii=False).encode(),
                                  headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     try:
@@ -105,11 +113,7 @@ def complete(key, model, paper, evidence):
     begin, end = text.find("{"), text.rfind("}")
     if begin < 0 or end < begin:
         raise ValueError("Expected structured model result")
-    response = json.loads(text[begin:end + 1])
-    if any(not isinstance(response.get(field), str) or len(response[field].strip()) < 12 for field in FIELDS):
-        raise ValueError("AI analysis fields missing")
-    fields = {field: response[field].strip()[:700] for field in FIELDS}
-    return fields, message.get("usage", {}).get("total_tokens", 0)
+    return json.loads(text[begin:end + 1]), message.get("usage", {}).get("total_tokens", 0)
 
 
 def add_daily_notes(papers):
