@@ -51,9 +51,10 @@
         ]
       },
       "ccf": {
+        "status": "ranked",
         "grade": "A",
-        "edition": "第七版",
-        "url": "https://www.ccf.org.cn/Academic_Evaluation/AI/"
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
       }
     },
     {
@@ -106,6 +107,12 @@
             "url": "https://arxiv.org/pdf/2606.04100#page=3"
           }
         ]
+      },
+      "ccf": {
+        "status": "venue",
+        "grade": "A",
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
       }
     },
     {
@@ -158,9 +165,10 @@
         ]
       },
       "ccf": {
+        "status": "ranked",
         "grade": "A",
-        "edition": "第七版",
-        "url": "https://www.ccf.org.cn/Academic_Evaluation/AI/"
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
       }
     }
   ]
