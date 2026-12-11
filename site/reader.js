@@ -47,7 +47,7 @@ const dateInfo=(p,full=false)=>{
     (full&&update&&update!==(p.arxiv_published||date)?'<span>arXiv 更新 '+escape(update)+'</span>':'')+
     (p.discovered?'<span>本站收录 '+escape(p.discovered)+'</span>':'')+'</p>';
 };
-const english=p=>p.zh?'<p class="en" lang="en">'+escape(p.title)+(p.zh_source==='GLM'?'<span class="title-source"> · AI 译名</span>':'')+'</p>':
+const english=p=>p.zh?'<p class="en" lang="en">'+escape(p.title)+(p.zh_source?'<span class="title-source"> · '+(p.zh_source==='GLM'?'AI 译名':'站内译名')+'</span>':'')+'</p>':
   (feed?.venues[p.venue]?.grade?'<p class="secondary title-source">中文题名待补</p>':'');
 const topicLinks = values => values.map(topic => '<a class="chip topic" href="' + topicURL(topic) + '">' + escape(topic) + '</a>').join('');
 const footer = () => '<footer class="footer">' +

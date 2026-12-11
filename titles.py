@@ -9,6 +9,7 @@ from conferences import RANKS
 from tracker import titlekey
 
 CACHE = Path(__file__).resolve().parent / "translations.json"
+SITE_TITLES = CACHE.with_name("conference-titles.json")
 BATCH = 20
 
 
@@ -40,12 +41,15 @@ def translate(titles, key, model):
 
 def add_titles(groups, daily, offline=False):
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.is_file() else {}
+    site_titles = json.loads(SITE_TITLES.read_text(encoding="utf-8")) if SITE_TITLES.is_file() else {}
     groups = {name: rows for name, rows in groups.items() if name in RANKS}
     ordered = list(daily)
     for position in range(max((len(rows) for rows in groups.values()), default=0)):
         ordered.extend(rows[position] for rows in groups.values() if position < len(rows))
     requested = {}
     for paper in ordered:
+        if not paper.get("zh") and paper["title"] in site_titles:
+            paper.update(zh=site_titles[paper["title"]], zh_source="site")
         ident = titlekey(paper["title"])
         if not paper.get("zh") and ident not in cache:
             requested[ident] = paper["title"]

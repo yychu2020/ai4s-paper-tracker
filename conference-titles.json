@@ -1,0 +1,22 @@
+{
+  "Physics vs Distributions: Pareto Optimal Flow Matching with Physics Constraints": "物理约束与分布拟合：帕累托最优的流匹配",
+  "CatalystBench: A Comprehensive Multi-Task Benchmark for Advancing Language Models in Catalysis Science": "CatalystBench：面向催化科学语言模型的综合多任务基准",
+  "FragFM: Hierarchical Framework for Efficient Molecule Generation via Fragment-Level Discrete Flow Matching": "FragFM：基于片段级离散流匹配的高效分子生成分层框架",
+  "Hierarchical Multi-Scale Molecular Conformer Generation": "分层多尺度分子构象生成",
+  "Constrained Flow Optimization via Sequential Fine-Tuning for Molecular Design": "面向分子设计的约束流优化：基于序贯微调的方法",
+  "Towards Spectroscopy: Susceptibility Clusters in Language Models": "迈向语言模型的谱学分析：响应性簇",
+  "QEDBench: Quantifying the Alignment Gap in Automated Evaluation of University-Level Mathematical Proofs": "QEDBench：量化大学级数学证明自动评估中的对齐差距",
+  "Position: Mathematical DSL Benchmarks Need Executable Interface Contracts": "观点：数学领域专用语言基准需要可执行的接口契约",
+  "Controllable Molecular Generative Foundation Models": "可控分子生成基础模型",
+  "Emergent Biological Capabilities in a Foundation Model for Molecular Interactions": "分子相互作用基础模型中涌现的生物学能力",
+  "Memorize Theorems, Not Instances: Probing SFT Generalization through Mathematical Reasoning": "记忆定理而非实例：通过数学推理考察监督微调的泛化能力",
+  "Neural Field Thermal Tomography: A Differentiable Physics Framework for Non-Destructive Evaluation": "神经场热层析：用于无损检测的可微物理框架",
+  "LLMs as Lab Engineers: A Benchmark for Analytical Method Lifecycle Management": "大语言模型担任实验室工程师：分析方法全生命周期管理基准",
+  "LearnAlign: Data Selection for LLM Reinforcement Learning with Improved Gradient Alignment": "LearnAlign：通过改善梯度对齐为大语言模型强化学习筛选数据",
+  "An Answer is just the Start: Related Insight Generation for Open-Ended Document-Grounded QA": "回答只是起点：基于文档的开放式问答中的相关洞见生成",
+  "IDEA: An Interpretable and Editable Decision-Making Framework for LLMs via Verbal-to-Numeric Calibration": "IDEA：通过语言到数值的校准实现大语言模型可解释、可编辑的决策框架",
+  "SAGE: Satisfiability Guided Decoding for Mathematical Reasoning": "SAGE：面向数学推理的可满足性引导解码",
+  "RetroReasoner: A Reasoning LLM for Strategic Retrosynthesis Prediction": "RetroReasoner：用于策略性逆合成预测的推理型大语言模型",
+  "CMAS: Enhancing Data Augmentation for Molecular Graph Classification via a Collaborative Multi-Agent System": "CMAS：通过协作式多智能体系统改进分子图分类的数据增强",
+  "StudyBench: Can Self-Evolution Squeeze Textbooks for Olympiad Capability?": "StudyBench：自演化能否从教材中提炼出竞赛解题能力？"
+}
