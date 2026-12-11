@@ -93,8 +93,16 @@ function listRow(paper) {
       link(paper.url,'原文题录','button')) + '</article>';
 }
 function updateLibrary() {
-  const combined = new Map(feed.catalog.map(p => [p.id,p]));
-  for (const p of Object.values(feed.cards)) combined.set(p.id,p);
+  const selectedIds = feed.editions[feed.today];
+  const priority = new Map(selectedIds.map((id,index) => [id,index]));
+  const cards = Object.values(feed.cards).sort((a,b) =>
+    (priority.get(a.id) ?? 4) - (priority.get(b.id) ?? 4) ||
+    (b.kind === '已校读') - (a.kind === '已校读') ||
+    (b.year || 0) - (a.year || 0));
+  const combined = new Map(cards.map(p => [p.id,p]));
+  for (const paper of feed.catalog) {
+    if (!combined.has(paper.id)) combined.set(paper.id,paper);
+  }
   const rows = [...combined.values()].filter(p => (!pickedVenue || pickedVenue === p.venue) &&
     (!pickedTopic || (p.topics || []).includes(pickedTopic)) &&
     (!query || [p.zh,p.title,p.authors,p.tag,p.arxiv,...(p.topics || [])].some(field => String(field || '').toLowerCase().includes(query))));
