@@ -62,19 +62,19 @@
         "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
       },
       "archive": {
-        "name": "pmlr-v306-liu26df.pdf",
-        "title": "From Evaluation to Design: Using Potential Energy Surface Smoothness Metrics to Guide ML Interatomic Potential Architectures",
+        "archived": "2026-12-11",
         "authors": "Ryan Liu; Eric Qu; Tobias Kreiman; Samuel M Blau; Aditi S. Krishnapriyan",
-        "source": "https://proceedings.mlr.press/v306/liu26df.html",
-        "original_pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/liu26df/liu26df.pdf",
+        "changes": "None",
         "license": "CC BY 4.0",
-        "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "license_source": "https://proceedings.mlr.press/pmlr-license-agreement.html",
-        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/pmlr-v306-liu26df.pdf",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "name": "pmlr-v306-liu26df.pdf",
+        "original_pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/liu26df/liu26df.pdf",
         "sha256": "b31ea149a59d3c1b292fbd339cb874301dc45cdf3ee86d893bf9cbbf5ab6121b",
         "size": 6411387,
-        "archived": "2026-12-11",
-        "changes": "None"
+        "source": "https://proceedings.mlr.press/v306/liu26df.html",
+        "title": "From Evaluation to Design: Using Potential Energy Surface Smoothness Metrics to Guide ML Interatomic Potential Architectures",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/pmlr-v306-liu26df.pdf"
       }
     },
     {
@@ -138,19 +138,19 @@
         "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
       },
       "archive": {
-        "name": "arxiv-2606.04100v2.pdf",
-        "title": "Stein Kernelized Molecular Dynamics for Active Learning of Interatomic Potentials",
+        "archived": "2026-12-11",
         "authors": "Joanna Zou; Fraser Birks; Dallas Foster; Youssef Marzouk",
-        "source": "https://arxiv.org/html/2606.04100v2",
-        "original_pdf": "https://arxiv.org/pdf/2606.04100v2",
+        "changes": "None",
         "license": "CC BY 4.0",
-        "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "license_source": "https://arxiv.org/html/2606.04100v2",
-        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2606.04100v2.pdf",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "name": "arxiv-2606.04100v2.pdf",
+        "original_pdf": "https://arxiv.org/pdf/2606.04100v2",
         "sha256": "5678e10a4591abb8f40b35a23e9ee0bf17c7f1ead4aa41fc9ddf63e46439dac9",
         "size": 7399701,
-        "archived": "2026-12-11",
-        "changes": "None"
+        "source": "https://arxiv.org/html/2606.04100v2",
+        "title": "Stein Kernelized Molecular Dynamics for Active Learning of Interatomic Potentials",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2606.04100v2.pdf"
       }
     },
     {
@@ -212,19 +212,19 @@
         "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
       },
       "archive": {
-        "name": "arxiv-2309.04475v2.pdf",
-        "title": "Crystal Structure Prediction by Joint Equivariant Diffusion",
+        "archived": "2026-12-11",
         "authors": "Rui Jiao; Wenbing Huang; Peijia Lin; Jiaqi Han; Pin Chen; Yutong Lu; Yang Liu",
-        "source": "https://arxiv.org/html/2309.04475v2",
-        "original_pdf": "https://arxiv.org/pdf/2309.04475v2",
+        "changes": "None",
         "license": "CC BY-SA 4.0",
-        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
         "license_source": "https://arxiv.org/html/2309.04475v2",
-        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2309.04475v2.pdf",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "name": "arxiv-2309.04475v2.pdf",
+        "original_pdf": "https://arxiv.org/pdf/2309.04475v2",
         "sha256": "a468f3e7b82c3654bba025bbe2c1a32e87bc5584578ab9fb2bb3afdd2daec5af",
         "size": 6970546,
-        "archived": "2026-12-11",
-        "changes": "None"
+        "source": "https://arxiv.org/html/2309.04475v2",
+        "title": "Crystal Structure Prediction by Joint Equivariant Diffusion",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2309.04475v2.pdf"
       }
     }
   ]
