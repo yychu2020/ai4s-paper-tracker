@@ -156,7 +156,8 @@ function renderIssue(day) {
       '<option value="'+escape(date)+'"'+(date===issue?' selected':'')+'>'+escape(date)+'</option>'
     ).join('') + '</select></div></header><div class="topics-bar" aria-label="热门主题"><strong>热门主题</strong>' + topicLinks(featuredTopics) +
     '<a class="chip gnn" href="#gnn">GNN → 原子间势</a><a class="under" href="#conferences/today">今日会议更新</a></div>'+homeAsk()+
-    '<div class="heading-row"><h2>每日三篇</h2>' +action('export-day','导出到公众号',issue)+'</div>' +
+    '<div class="heading-row"><h2>每日三篇</h2><div class="links">'+
+    action('daily-affiliations','补齐推荐单位',issue)+action('export-day','导出到公众号',issue)+'</div></div>' +
     '<div class="list">' + cards.map(pickCard).join('') + '</div>' + sources() + footer();
 }
 
