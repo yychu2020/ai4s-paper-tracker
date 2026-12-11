@@ -77,5 +77,23 @@
     "institutions": [],
     "url": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf#page=1",
     "source": "NeurIPS 正式论文第 1 页作者编号与通讯脚注"
+  },
+  "2611.25646": {
+    "status": "confirmed",
+    "corresponding": [
+      {
+        "name": "Changzhi Ai",
+        "institutions": [
+          "Department of Chemical Engineering, Stanford University",
+          "SUNCAT Center for Interface Science and Catalysis, SLAC National Accelerator Laboratory"
+        ],
+        "pages": [
+          1
+        ]
+      }
+    ],
+    "institutions": [],
+    "url": "https://arxiv.org/pdf/2611.25646v1#page=1",
+    "source": "arXiv v1 PDF 作者编号与通讯脚注"
   }
 }
