@@ -11,19 +11,29 @@ const settings=dialog?.querySelector('#chat-settings');
 const connection=dialog?.querySelector('#chat-connection');
 const status=dialog?.querySelector('#chat-status');
 const states=new Map();
-let active, indexRequest, connectionValue=readSettings();
+let active, indexRequest, connectionCallback, connectionValue=readSettings();
 
 function readSettings() {
   try {return JSON.parse(sessionStorage.getItem(STORAGE))||{};}
   catch {return {};}
 }
 
-function loadIndex() {
+export function getEvidenceIndex() {
   if (!indexRequest) indexRequest=fetch('./qa-index.json',{cache:'no-cache'}).then(response=>{
     if(!response.ok) throw new Error('站内证据索引暂未加载。');
     return response.json();
   }).catch(()=>{indexRequest=undefined;return {};});
   return indexRequest;
+}
+
+export const hasPaperAPI=()=>Boolean(connectionValue.key);
+export const paperCompletion=messages=>requestAnswer(connectionValue,messages);
+
+export function connectPaperAPI(onSave) {
+  openChat({connectOnly:true});
+  connectionCallback=onSave;
+  settings.open=true;
+  connection.elements.apiKey.focus();
 }
 
 function safeLink(value) {
@@ -126,7 +136,7 @@ function updateEndpointLabel() {
   connection.elements.endpoint.required=visible;
 }
 
-export function openChat({paper,catalog=[],savedId='',draft=''}) {
+export function openChat({paper,catalog=[],savedId='',draft='',connectOnly=false}) {
   const id=paper?.id||'all';
   if (!states.has(id)) states.set(id,{turns:[],draft:'',message:''});
   active=states.get(id);
@@ -139,8 +149,8 @@ export function openChat({paper,catalog=[],savedId='',draft=''}) {
     dialog.showModal();
   }
   draw();
-  if (connectionValue.key) question.focus();
-  if (paper&&!active.document&&!active.loading&&!active.checked) preparePDF(active);
+  if (connectionValue.key&&!connectOnly) question.focus();
+  if (paper&&!connectOnly&&!active.document&&!active.loading&&!active.checked) preparePDF(active);
 }
 
 async function preparePDF(state) {
@@ -154,7 +164,7 @@ async function preparePDF(state) {
       await setPDF(state,saved,'');
       return;
     }
-    const index=await loadIndex();
+    const index=await getEvidenceIndex();
     const archived=await publicDocument(state.paper,index);
     if (state.attaching) return;
     if (archived) {
@@ -200,7 +210,7 @@ function chatCaveat(state) {
 }
 
 async function retrieve(state,q) {
-  const index=await loadIndex();
+  const index=await getEvidenceIndex();
   if (state.paper) {
     const full=state.document?pageEvidence(state.document,state.paper,q,8):[];
     return [...full,...paperMeta(state.paper,index).slice(0,3)];
@@ -290,6 +300,7 @@ async function ask(event) {
   }
 }
 
+dialog?.addEventListener('close',()=>{connectionCallback=undefined;});
 form?.addEventListener('submit',ask);
 question?.addEventListener('input',()=>{if(active) active.draft=question.value;});
 connection?.elements.provider.addEventListener('change',updateEndpointLabel);
@@ -306,6 +317,13 @@ connection?.addEventListener('submit',event=>{
     connectionValue={mode,key,model,endpoint,remember};
     try {if(remember) sessionStorage.setItem(STORAGE,JSON.stringify(connectionValue)); else sessionStorage.removeItem(STORAGE);}
     catch {}
+    const onSave=connectionCallback;
+    if (onSave) {
+      connectionCallback=undefined;
+      dialog.close();
+      onSave();
+      return;
+    }
     active.message='API 连接已保存，可以发送问题。';
     settings.open=false;
     question.focus();

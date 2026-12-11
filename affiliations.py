@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 import tracker
 from analysis import DEFAULT_MODEL, ProviderError, request_json
 
-MARKER = re.compile(r"\bcorrespond(?:ing\s+(?:authors?|contact)|ence\s+(?:to|should\s+be))\b|通讯作者|通訊作者|✉", re.I)
+MARKER = re.compile(r"\bcorresponding\s+(?:authors?|contacts?)\b|\bcorrespondence(?:\s+to\b|\s+should\s+be\b|\s*[:：])|通讯作者|通訊作者|✉", re.I)
 EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b", re.I)
 PROVIDERS = {"arxiv.org", "openreview.net", "proceedings.mlr.press", "proceedings.neurips.cc",
              "proceedings.iclr.cc", "aclanthology.org", "openaccess.thecvf.com", "ojs.aaai.org",
@@ -49,14 +49,14 @@ class AuthorHTML(HTMLParser):
         classes = set((attrs.get("class") or "").split())
         starts_author = {"ltx_creator","ltx_role_author"} <= classes
         if starts_author:
-            self.author = {"name":"", "institutions":[], "corresponding":False}
+            self.author = {"name":"", "institutions":[], "corresponding":False, "grouped":False}
         kind = ""
         if self.author is not None and not starts_author:
             if "ltx_personname" in classes:
                 kind = "name"
             elif "ltx_role_affiliation" in classes:
                 kind = "institution"
-            elif "ltx_contact" in classes:
+            elif "ltx_contact" in classes or "ltx_note_content" in classes:
                 kind = "contact"
         self.stack.append((tag, starts_author, kind, []))
 
@@ -77,6 +77,7 @@ class AuthorHTML(HTMLParser):
             value = compact("".join(parts))
             if kind == "name" and value:
                 self.author["name"] = value
+                self.author["grouped"] = "\u00a0\u00a0" in "".join(parts) or len(value.split())>6
             elif kind == "institution" and value:
                 value = re.sub(r"^(?:Affiliation|Author affiliation)\s*:\s*", "", value, flags=re.I)
                 if value and not EMAIL.search(value):
@@ -96,7 +97,7 @@ def html_affiliations(document, address):
     cut = re.search(r'class="[^"]*\bltx_abstract\b', front)
     parser.feed(front[:cut.start()] if cut else front)
     authors = [{"name":entry["name"],"institutions":entry["institutions"]} for entry in parser.authors
-               if entry["corresponding"] and entry["institutions"]]
+               if entry["corresponding"] and entry["institutions"] and not entry["grouped"]]
     institutions = unique([value for entry in parser.authors for value in entry["institutions"]] + parser.metadata)[:16]
     if authors or institutions:
         return {"status":"confirmed" if authors else "institutions",
@@ -197,7 +198,7 @@ def extract_pdf(excerpts, key, model):
     return out
 
 
-def cached_affiliations(papers, online=False):
+def cached_affiliations(papers, online=False, priority_ids=()):
     ids = {p["id"]: p for p in papers}
     today = tracker.TODAY()
     seed = json.loads((tracker.HERE / "affiliations-seed.json").read_text(encoding="utf8"))
@@ -205,22 +206,29 @@ def cached_affiliations(papers, online=False):
     result = dict(seeded)
 
     def signature(paper):
-        return "|".join(str(paper.get(key,"")) for key in ("version","pdf","url","doi"))
+        return "byline-2|" + "|".join(str(paper.get(key,"")) for key in ("version","pdf","url","doi"))
 
     with closing(tracker.connect()) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS affiliations (id TEXT, signature TEXT, checked TEXT, value TEXT, PRIMARY KEY(id,signature))")
         checked = {}
-        for entry in db.execute("SELECT * FROM affiliations"):
+        for entry in db.execute("SELECT * FROM affiliations ORDER BY checked ASC"):
             ident = entry["id"]
-            if ident not in ids or entry["signature"] != signature(ids[ident]) or ident in seeded:
+            if ident not in ids or ident in seeded:
                 continue
-            checked[ident] = entry["checked"]
-            result[ident] = json.loads(entry["value"])
+            expected = signature(ids[ident])
+            if entry["signature"] == expected:
+                checked[ident] = entry["checked"]
+                result[ident] = json.loads(entry["value"])
+            elif entry["signature"] == expected.removeprefix("byline-2|") and ident not in checked:
+                result[ident] = json.loads(entry["value"])
     if not online:
         return result
     retry = (date.fromisoformat(today) - timedelta(days=10)).isoformat()
+    priority = set(priority_ids)
     candidates = [paper for ident,paper in ids.items() if ident not in seeded and (
-        ident not in checked or checked[ident]<retry and result[ident]["status"]=="unknown")]
+        ident not in checked or checked[ident]<retry and result[ident]["status"]!="confirmed"
+        and (ident in priority or result[ident]["status"]=="unknown"))]
+    candidates.sort(key=lambda paper: paper["id"] not in priority)
     batch = candidates[:48]
     with ThreadPoolExecutor(max_workers=5) as executor:
         evidence = list(executor.map(fetch_affiliations,batch))
@@ -248,6 +256,10 @@ def cached_affiliations(papers, online=False):
             if ident in failed and ident not in found:
                 continue
             value = found.get(ident, {"status":"unknown"})
+            old = result.get(ident, {})
+            ranks = {"unknown":0,"institutions":1,"confirmed":2}
+            if ranks.get(old.get("status"),0)>ranks[value["status"]]:
+                value = old
             db.execute("INSERT OR REPLACE INTO affiliations VALUES (?,?,?,?)",
                        (ident,signature(paper),today,tracker.dump(value)))
             result[ident] = value

@@ -235,3 +235,10 @@ select { appearance:none; padding-right:2.25em; background-image:linear-gradient
   .conference-calendar p { flex-basis:100%; }
   .affiliation-panel summary span { margin-left:4px; }
 }
+
+.affiliation-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.affiliation-top h2 { margin-bottom:2px; }
+.affiliation-top .links,.affiliation-links .button { margin-top:0; }
+.affiliation-panel { margin-top:9px; }
+.affiliation-note { margin-top:7px; }
+.affiliation-source,.affiliation-links { margin-top:5px; font-size:.86rem; }

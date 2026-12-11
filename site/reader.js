@@ -2,7 +2,8 @@
 import {listPapers, savePaper, savePDF, openPDF, removePapers, fetchPublicPDF, checkPDF, setReadingStatus, togglePriority, listRelevance, saveRelevance} from './library.js';
 import {readRule,storeRule,runCollection,states,dayOf} from './collection.js';
 import {makeArticle,copyArticle,downloadArticle} from './wechat.js';
-import {openChat} from './chat.js';
+import {openChat,connectPaperAPI} from './chat.js';
+import {parseAffiliation,preferredAffiliation,savedAffiliation,saveAffiliation} from './paper-affiliation.js';
 
 const view = document.querySelector('#view');
 const message = document.querySelector('#notice');
@@ -11,7 +12,9 @@ const featuredTopics = ['AI4S 与科学发现','科学智能体与科研工具',
 const personal = new Map();
 const myRatings = new Map();
 const ratings = Array.from({length:10},(_,i)=>String(i+1));
-const affiliationPrompt='请核对论文第 1 页及作者信息页，列出原文明确标注的通讯作者和各自的正式署名机构，并引用对应页码。请区分完整作者署名、通讯作者标记和普通邮箱。';
+const affiliationWork=new Map();
+const affiliationMessages=new Map();
+let affiliationQueue;
 let feed, papers = new Map(), catalog = [];
 let shown = 25, query = '', pickedVenue = '', pickedTopic = '', pickedGrade = '', conferenceOnly = false;
 const gnnLabels={potential:'GNN · 原子间势',transfer:'GNN · 可迁移图方法'};
@@ -182,8 +185,9 @@ function listRow(paper) {
 }
 
 function searchable(p) {
-  return [p.zh,p.title,p.authors,p.tag,p.arxiv,p.doi,...(p.topics||[]),...(p.gnn_signals||[]),...(p.affiliation?.institutions||[]),
-    ...(p.affiliation?.corresponding||[]).flatMap(item=>[item.name,...item.institutions])].filter(Boolean).join(' ').toLowerCase();
+  const affiliation=activeAffiliation(p);
+  return [p.zh,p.title,p.authors,p.tag,p.arxiv,p.doi,...(p.topics||[]),...(p.gnn_signals||[]),...(affiliation.institutions||[]),
+    ...(affiliation.corresponding||[]).flatMap(item=>[item.name,...item.institutions])].filter(Boolean).join(' ').toLowerCase();
 }
 
 function updateLibrary() {
@@ -319,7 +323,7 @@ function renderCollection() {
     '<div class="collection-layout"><section class="box collection-main"><header class="collection-top"><div><h2>收藏论文</h2>'+
     '<p class="secondary">'+groups.length+' 篇收藏 · '+groups.filter(({entry})=>entry.priority).length+
     ' 篇重点 · '+withPDF+' 篇有本地 PDF · '+mirrored+' 篇可从 GitHub 获取</p></div>'+
-    '<div class="links">'+action('new','导入本地 PDF','','primary')+
+    '<div class="links">'+action('priority-affiliations','解析重点收藏单位','')+action('new','导入本地 PDF','','primary')+
     '<button type="button" id="export-selection" class="button" data-action="export-collection">导出当前列表</button></div></header>'+
     '<div class="collection-filters"><label class="collection-search">搜索文献<input id="personal-query" type="search" placeholder="中英文题名、主题、DOI" value="'+escape(personalQuery)+'"></label>'+
     '<label>来源<select id="personal-venue">'+options(allVenues,personalVenue,'全部来源')+'</select></label>'+
@@ -421,19 +425,145 @@ function paperRating(paper) {
       escape('催化表面 MLIP · '+system.basis+' · '+system.reasons.join('；'))+'</p></details>':'')+'</div>';
 }
 
+
+function activeAffiliation(paper) {
+  return preferredAffiliation(paper,savedAffiliation(paper.id))||{};
+}
+
 function affiliationPanel(paper) {
-  const item=paper.affiliation||{};
+  const item=activeAffiliation(paper);
   const authors=item.corresponding||[];
+  const busy=affiliationWork.has(paper.id);
   const status=item.status==='confirmed'?'已核对 · '+authors.map(author=>author.name).join('、'):
     item.status==='institutions'?'已找到作者署名机构 · 通讯关系待核实':
     item.status==='unknown'?'暂未找到足够证据':'待解析';
-  const rows=item.status==='confirmed'?authors.map(author=>'<li><strong>'+escape(author.name)+'</strong><span>'+
-    escape(author.institutions.join('；'))+'</span></li>').join(''):
-    (item.institutions||[]).map(name=>'<li>'+escape(name)+'</li>').join('');
-  return '<details class="box article-box affiliation-panel"><summary>通讯作者单位 <span>'+escape(status)+'</span></summary>'+
-    (rows?'<ul>'+rows+'</ul>':'<p class="secondary">需要原文明确标注通讯作者以及对应的署名机构。</p>')+
-    '<div class="links">'+link(item.url,item.source||'核对原文来源')+
-    action('chat-affiliation','用 PDF 核对单位',paper.id)+'</div></details>';
+  const rows=item.status==='confirmed'?authors.map(author=>{
+    const pages=author.pages||[];
+    const bibliography=author.evidence?.length?'<p class="secondary">'+author.evidence.map(escape).join(' · ')+'</p>':'';
+    const references=pages.map(page=>item.localId?
+      '<button class="button quiet" type="button" data-action="affiliation-source" data-id="'+escape(item.localId)+'" data-page="'+
+      escape(page)+'">本地 PDF 第 '+escape(page)+' 页</button>':
+      item.url?link(item.url.split('#')[0]+'#page='+page,'PDF 第 '+page+' 页'):'').join(' ');
+    return '<li><strong>'+escape(author.name)+'</strong><span>'+escape(author.institutions.join('；'))+
+      '</span>'+bibliography+(references?'<div class="affiliation-links">'+references+'</div>':'')+'</li>';
+  }).join(''):(item.institutions||[]).map(name=>'<li>'+escape(name)+'</li>').join('');
+  const localSource=item.localId?'<button class="button quiet" type="button" data-action="affiliation-source" data-id="'+
+    escape(item.localId)+'" data-page="'+escape(item.page||1)+'">本地 PDF 第 '+escape(item.page||1)+' 页</button>':'';
+  const source=link(item.url,item.source||'核对原文来源')||localSource;
+  const format=item.checkedAt?'已保存 · '+dayOf(new Date(item.checkedAt)):'';
+  const note=affiliationMessages.get(paper.id)||(busy?'正在检查原文作者栏和 PDF…':'');
+  return '<section class="box article-box affiliation-card" data-paper="'+escape(paper.id)+'"><div class="affiliation-top">'+
+    '<div><h2>通讯作者单位</h2><p class="secondary affiliation-state">'+escape(status)+(format?' · '+escape(format):'')+'</p></div>'+
+    '<div class="links"><button type="button" class="button primary" data-action="parse-affiliation" data-id="'+escape(paper.id)+
+    '"'+(busy?' disabled':'')+'>'+(busy?'解析中…':'立即解析')+'</button>'+action('affiliation-pdf','选 PDF 并解析',paper.id)+'</div></div>'+
+    (note?'<p class="affiliation-note secondary" role="status">'+escape(note)+'</p>':'')+
+    (rows||source?'<details class="affiliation-panel"'+(item.checkedAt?' open':'')+'><summary>单位与来源</summary>'+
+      (rows?'<ul>'+rows+'</ul>':'')+(source?'<p class="affiliation-source">'+source+'</p>':'')+'</details>':'')+'</section>';
+}
+
+function refreshAffiliation(paper) {
+  const section=document.querySelector('.affiliation-card');
+  if (section?.dataset.paper===paper.id) section.outerHTML=affiliationPanel(paper);
+}
+
+function queueNotice(text) {
+  if (text) notice(text);
+}
+
+async function resolveAffiliation(paper,{uploaded}={}) {
+  if (affiliationWork.has(paper.id)) return {running:true};
+  const saved=savedFor(paper);
+  const options={uploaded,savedId:saved?.id||''};
+  affiliationMessages.delete(paper.id);
+  const work=parseAffiliation(paper,options);
+  affiliationWork.set(paper.id,work);
+  refreshAffiliation(paper);
+  try {
+    const outcome=await work;
+    if (outcome.result) {
+      const before=activeAffiliation(paper);
+      const best=preferredAffiliation({affiliation:before},outcome.result);
+      if (best===outcome.result) saveAffiliation(paper.id,best);
+    }
+    const result=activeAffiliation(paper);
+    const message=outcome.needsAPI?'已读取原文。连接 API 后会继续核对。':
+      outcome.needsPDF?'已检查可读取的来源。可选择本地 PDF 继续核对。':
+      result.status==='confirmed'?'已保存通讯作者、单位和来源。':
+      result.status==='institutions'?'已保存原文署名单位。通讯关系待核实。':'已完成核对，原文片段中缺少明确的通讯标记。';
+    affiliationMessages.set(paper.id,message);
+    return {needsAPI:outcome.needsAPI,status:result.status,message};
+  } catch (error) {
+    const message=error.message||'解析暂时失败，请重试。';
+    affiliationMessages.set(paper.id,message);
+    return {status:'failed',message};
+  } finally {
+    affiliationWork.delete(paper.id);
+    refreshAffiliation(paper);
+  }
+}
+
+async function parseOne(paper,options) {
+  const done=await resolveAffiliation(paper,options);
+  if (done.needsAPI) {
+    connectPaperAPI(()=>parseOne(paper,options));
+    return;
+  }
+  if (done.message&&!document.querySelector('.affiliation-card')) notice(done.message);
+}
+
+function showAffiliationQueue(task,index=task.index) {
+  const button=document.querySelector('button[data-action="'+task.action+'"]');
+  if (button) {
+    button.disabled=affiliationQueue===task;
+    button.textContent='单位解析 '+index+'/'+task.items.length;
+  }
+}
+
+async function runAffiliationQueue(task) {
+  if (affiliationQueue) {queueNotice('已有一批论文正在解析。');return;}
+  affiliationQueue=task;
+  showAffiliationQueue(task);
+  try {
+    for (;task.index<task.items.length;task.index++) {
+      const outcome=await resolveAffiliation(task.items[task.index]);
+      if (outcome.needsAPI) {
+        queueNotice('连接 API 后继续解析剩余论文。');
+        connectPaperAPI(()=>runAffiliationQueue(task));
+        return;
+      }
+      if (outcome.status==='confirmed') task.confirmed++;
+      if (outcome.status==='institutions') task.institutions++;
+      queueNotice('已核对 '+(task.index+1)+'/'+task.items.length+' 篇。');
+      showAffiliationQueue(task,task.index+1);
+    }
+    queueNotice('已核对 '+task.items.length+' 篇。通讯单位已确认 '+task.confirmed+' 篇，找到署名单位 '+task.institutions+' 篇。');
+  } finally {
+    affiliationQueue=undefined;
+    const button=document.querySelector('button[data-action="'+task.action+'"]');
+    if (button) {button.disabled=false;button.textContent=task.label;}
+  }
+}
+
+function startAffiliationQueue(papers,action,label) {
+  const items=papers.filter(Boolean).filter(paper=>activeAffiliation(paper).status!=='confirmed');
+  if (!items.length) {notice('这组论文中没有待补的通讯作者单位。');return;}
+  runAffiliationQueue({items,action,label,index:0,confirmed:0,institutions:0});
+}
+
+function chooseAffiliationPDF(paper) {
+  const input=document.querySelector('#pdf-picker');
+  input.value='';
+  input.onchange=async()=>{
+    const file=input.files[0];
+    if (!file) return;
+    try {
+      const old=savedFor(paper);
+      const target=old&&old.id!==paper.id?{...paper,id:old.id}:paper;
+      personal.set(target.id,await savePDF(target,file));
+      await parseOne(paper,{uploaded:file});
+    } catch (error) {notice(error.message||'无法读取此 PDF。');}
+  };
+  input.click();
 }
 
 function renderPaper(id) {
@@ -578,9 +708,16 @@ view.addEventListener('click',async event=>{
     updateLibrary();
     return;
   }
-  if((job==='chat-paper'||job==='chat-affiliation')&&paper) {
-    openChat({paper,catalog,savedId:savedFor(paper)?.id,draft:job==='chat-affiliation'?affiliationPrompt:''});
-    return;
+  if(job==='chat-paper'&&paper) {openChat({paper,catalog,savedId:savedFor(paper)?.id});return;}
+  if(job==='parse-affiliation'&&paper) {await parseOne(paper);return;}
+  if(job==='affiliation-pdf'&&paper) {chooseAffiliationPDF(paper);return;}
+  if(job==='daily-affiliations'&&feed?.editions[id]) {
+    startAffiliationQueue(feed.editions[id].map(record),job,'补齐推荐单位');return;
+  }
+  if(job==='priority-affiliations') {
+    const entries=savedGroups().filter(({entry})=>entry.priority).sort((a,b)=>
+      Number((a.entry.status||'unread')!=='unread')-Number((b.entry.status||'unread')!=='unread'));
+    startAffiliationQueue(entries.map(({paper})=>paper),job,'解析重点收藏单位');return;
   }
   if(job==='export-paper' && paper) {showExport(title(paper),[paper]);return;}
   if(job==='export-collection') {
@@ -593,7 +730,7 @@ view.addEventListener('click',async event=>{
     return;
   }
   if(job==='new'||job==='attach') {filePicker(job==='attach'&&paper?{...paper,id}:paper);return;}
-  if(job==='pdf') {
+  if(job==='pdf'||job==='affiliation-source') {
     // Open the tab in the click gesture, before the asynchronous browser-storage read.
     const tab=window.open('about:blank','_blank');
     if(!tab) {notice('请允许此站点打开 PDF 标签页。');return;}
@@ -602,7 +739,7 @@ view.addEventListener('click',async event=>{
       const blob=await openPDF(id);
       if(!blob) throw Error('浏览器中没有找到这个 PDF。');
       const address=URL.createObjectURL(blob);
-      tab.location.replace(address);
+      tab.location.replace(address+(button.dataset.page?'#page='+encodeURIComponent(button.dataset.page):''));
       setTimeout(()=>URL.revokeObjectURL(address),5*60*1000);
     }catch(error){tab.close();notice(error.message);}
     return;

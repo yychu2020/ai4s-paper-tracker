@@ -28,7 +28,7 @@ OPEN_DOMAINS = {
 TEXT_FIELDS = (
     "id", "zh", "title", "venue", "year", "track", "tag", "role", "authors", "place",
     "kind", "fact", "transfer", "caveat", "experiment", "decision", "discovered",
-    "published", "date_label", "updated", "announced", "arxiv_published", "arxiv_updated", "related", "doi", "zh_source",
+    "published", "date_label", "updated", "announced", "version", "arxiv_published", "arxiv_updated", "related", "doi", "zh_source",
 )
 LINK_FIELDS = ("url", "pdf", "evidence", "date_url")
 FIRST_IDS = ("bsct", "skmd", "diffcsp")
@@ -178,7 +178,11 @@ def build(output, offline, record_history=False):
     affiliation_priority = current_cards + sorted(affiliation_pool.values(), key=lambda p: (
         p.get("venue") in RANKS, relevance(p)["value"], p.get("discovered") or ""
     ), reverse=True)
-    affiliations = cached_affiliations(affiliation_priority, online=not offline)
+    for day, selection in list(editions.items())[:7]:
+        if day != today:
+            affiliation_priority.extend(raw_papers[ident] for ident in selection if ident in raw_papers)
+    daily_ids = {ident for selection in list(editions.values())[:7] for ident in selection}
+    affiliations = cached_affiliations(affiliation_priority, online=not offline, priority_ids=daily_ids)
     cards = {p["id"]: public_record(p, manifest, affiliations) for p in raw_papers.values() if p.get("evidence")}
     for day, ids in editions.items():
         if any(not cards[key].get("evidence") or not cards[key].get("experiment") for key in ids):
@@ -195,7 +199,7 @@ def build(output, offline, record_history=False):
     }
     output.mkdir(parents=True, exist_ok=True)
     for name in ("index.html", "reader.js", "reader.css", "library.js", "collection.js", "wechat.js",
-                 "chat.js", "chat-evidence.js", "chat.css"):
+                 "chat.js", "chat-evidence.js", "chat.css", "paper-affiliation.js"):
         shutil.copyfile(ROOT / "site" / name, output / name)
     pdfjs = ROOT / "node_modules" / "pdfjs-dist"
     pdf_vendor = output / "vendor" / "pdfjs"

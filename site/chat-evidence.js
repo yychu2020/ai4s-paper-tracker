@@ -116,7 +116,7 @@ export async function publicDocument(paper,index) {
   return doc;
 }
 
-export async function parsePDF(blob,href,progress=()=>{}) {
+export async function parsePDF(blob,href,progress=()=>{},{firstPages=180,lastPages=0}={}) {
   const pdfjs=await import(new URL('pdf.min.mjs',vendor).href);
   pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',vendor).href;
   const task=pdfjs.getDocument({
@@ -129,17 +129,19 @@ export async function parsePDF(blob,href,progress=()=>{}) {
   try {
     const doc=await task.promise;
     const pages=[];
-    const count=Math.min(doc.numPages,180);
-    for(let page=1;page<=count;page++) {
+    const first=Math.min(doc.numPages,firstPages);
+    const indexes=Array.from({length:first},(_,index)=>index+1);
+    for(let page=Math.max(first+1,doc.numPages-lastPages+1);page<=doc.numPages;page++) indexes.push(page);
+    for (const [index,page] of indexes.entries()) {
       const item=await doc.getPage(page);
       try {
         const parts=await item.getTextContent();
         const value=parts.items.map(token=>token.str||'').join(' ').replace(/\s+/g,' ').trim();
         if(value.length>=12) pages.push([page,value.slice(0,9000)]);
       } finally {item.cleanup();}
-      if (page===count || page%6===0) progress(page,count);
+      if (index+1===indexes.length || (index+1)%6===0) progress(index+1,indexes.length);
     }
     if (!pages.length) throw new Error('没有读到可检索文本。扫描版请先做 OCR，再选择 PDF。');
-    return {pages,href,limit:count,totalPages:doc.numPages};
+    return {pages,href,limit:indexes.length,totalPages:doc.numPages};
   } finally {await task.destroy();}
 }
