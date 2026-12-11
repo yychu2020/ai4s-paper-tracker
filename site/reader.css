@@ -130,3 +130,4 @@ select { appearance:none; padding-right:2.25em; background-image:linear-gradient
 .topics-bar .under { font-size:.87rem; }
 .chip.topic:hover { text-decoration:underline; background:#d9e8fc; }
 @media (max-width:660px) { .filters label:nth-child(3) { grid-column:1/-1; } }
+.ai-box { border-left:4px solid #799ed8; }

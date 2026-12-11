@@ -29,19 +29,22 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .public-state
-          key: ai4s-editorial-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: ai4s-editorial-v1-
+          key: ai4s-editorial-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ai4s-editorial-v2-
       - name: Prepare PDF section extraction
         run: |
           if ! command -v pdftotext >/dev/null; then
             sudo apt-get update && sudo apt-get install -y poppler-utils
           fi
       - name: Build the public reading list
+        env:
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+          ZHIPU_MODEL: ${{ vars.ZHIPU_MODEL }}
         run: python build.py --record-history
       - uses: actions/cache/save@v4
         with:
           path: .public-state
-          key: ai4s-editorial-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ai4s-editorial-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save public edition history
         continue-on-error: true
         run: |

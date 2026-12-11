@@ -25,7 +25,7 @@ const link = (value, text, cls='under') => {
 };
 const paperURL = id => '#paper/' + encodeURIComponent(id);
 const topicURL = topic => '#library/' + encodeURIComponent(topic);
-const featuredTopics = ['增强采样','生成式扩散','流匹配与生成流','原子势与等变图网络','反应路径与催化','材料与分子逆向设计'];
+const featuredTopics = ['AI4S 与科学发现','科学智能体与科研工具','增强采样','生成式扩散','流匹配与生成流','原子势与等变图网络','反应路径与催化','材料与分子逆向设计'];
 const topicLinks = values => values.map(topic => '<a class="chip topic" href="' + topicURL(topic) + '">' + escape(topic) + '</a>').join('');
 const title = p => p.zh || p.title;
 const record = id => Object.hasOwn(feed.cards,id) ? feed.cards[id] : undefined;
@@ -69,7 +69,7 @@ function renderIssue(day) {
   const dates = Object.keys(feed.editions).sort().reverse();
   view.innerHTML = '<header class="hero"><div><p class="date">' + escape(issue) +
     ' · 北京时间</p><h1>' + (issue === feed.today ? '今日必读' : '往期必读') +
-    '</h1><p>关注催化表面原子势、增强采样、生成模型及其他 AI for Chemistry 进展。</p></div>' +
+    '</h1><p>关注催化表面原子势、增强采样、生成模型和更广的 AI for Science 进展。</p></div>' +
     '<div class="issue-form"><label for="issue-date">阅读日期</label><select id="issue-date">' + dates.map(date =>
       '<option value="' + escape(date) + '"' + (date===issue?' selected':'') + '>' + escape(date) + '</option>'
     ).join('') + '</select></div></header><div class="topics-bar" aria-label="热门主题"><strong>热门主题</strong>' + topicLinks(featuredTopics) +
@@ -125,6 +125,22 @@ function renderLibrary() {
 function panel(label, body) {
   return '<section class="box article-box"><h2>' + label + '</h2><p>' + escape(body) + '</p></section>';
 }
+function aiPanel(paper) {
+  const ai = paper.ai;
+  if (!ai) return '<section class="box article-box"><h2>GLM 分析</h2><p class="secondary">这篇暂未生成 GLM 分析，可先查看原文定位和实验卡。</p></section>';
+  const sections = [['方法与证据','method'],['可迁移假设','transfer'],['最小对照实验','validation'],['适用条件','limits']];
+  return '<section class="box article-box ai-box"><h2>GLM 分析</h2><p class="secondary">' +
+    escape(ai.model + ' · ' + ai.basis + ' · ' + ai.date) + '</p>' +
+    sections.map(([label,key]) => '<p><strong class="label">' + label + '</strong>' + escape(ai[key]) + '</p>').join('') +
+    '<div class="links">' + ai.sources.map(s => link(s.url,s.label,'button')).join('') + '</div></section>';
+}
+
+const chemlensEntry = 'https://www.smartcat.autos:48443/?ai4sImport=1';
+function importLink(paper) {
+  if (!paper.pdf || !guardLink(paper.pdf)) return '';
+  const handoff = new URLSearchParams({pdf:paper.pdf, title:paper.title, source:paper.url || paper.pdf});
+  return link(chemlensEntry + '#ai4s-import?' + handoff.toString(), '加入研图文献库', 'button primary');
+}
 function renderPaper(id) {
   const p = record(id);
   if (!p) {
@@ -135,14 +151,15 @@ function renderPaper(id) {
   const details = '<section class="box article-box"><h2>研读原文</h2>' +
     '<p class="evident">' + escape(p.kind) + '</p><p>' + link(p.evidence,p.place) + '</p>' +
     '<p>' + escape(p.fact) + '</p><div class="links">' +
-    link(p.url,'来源题录','button') + link(p.pdf,'打开 PDF','button') +
+    importLink(p) + link(p.url,'来源题录','button') + link(p.pdf,'打开 PDF','button') +
     (p.arxiv ? link('https://arxiv.org/abs/' + encodeURI(p.arxiv),'arXiv 版本','button') : '') + '</div>' +
     (p.pdf ? '<details id="preview"><summary>在本站预览 PDF</summary><div id="frame"></div></details>' : '') +
-    (p.authors ? '<p class="muted">' + escape(p.authors) + '</p>' : '') + '</section>';
+    (p.authors ? '<p class="muted">' + escape(p.authors) + '</p>' : '') +
+    (p.pdf ? '<p class="muted">在研图登录并确认后保存原文 PDF。</p>' : '') + '</section>';
   view.innerHTML = '<div class="links"><a class="button" href="#today">返回每日清单</a></div>' +
     '<header class="page-heading"><h1>' + escape(title(p)) + '</h1>' + (p.zh ? '<p class="en" lang="en">' + escape(p.title) + '</p>' : '') + chips(p) + '</header>' +
     '<div class="detail">' + details + '<div class="stack">' + panel('迁移假设',p.transfer) + panel('适配难点',p.caveat) +
-    panel('最小验证',p.experiment) + panel('继续验证的条件',p.decision) +
+    panel('最小验证',p.experiment) + aiPanel(p) + panel('继续验证的条件',p.decision) +
     (related.length ? '<section class="box article-box"><h2>相近工作</h2><ul>' + related.map(item =>
       '<li><a class="under" href="' + paperURL(item.id) + '">' + escape(title(item)) + '</a><p class="secondary">' +
       escape(item.fact) + '</p></li>').join('') + '</ul></section>' : '') + '</div></div>' + footer();

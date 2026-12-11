@@ -14,7 +14,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from topics import CHEMISTRY, topics_for
+from topics import CHEMISTRY, SCIENCE, topics_for
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / ".public-state"
@@ -216,7 +216,7 @@ def published_index(venue, year):
     pattern = r'<a\b[^>]*\bhref=["\x27]([^"\x27]*?/virtual/' + str(year) + r'/(?:poster|oral|spotlight)/(\d+)[^"\x27]*)["\x27][^>]*>(.*?)</a>'
     for match in re.finditer(pattern, document, re.I | re.S):
         title = clean(match[3])
-        if title and (classify({"title": title})[0] != "其他方法" or re.search(CHEMISTRY, title.lower())):
+        if title and (classify({"title": title})[0] != "其他方法" or re.search(CHEMISTRY + "|" + SCIENCE, title.lower())):
             results.append(dict(id=venue.lower() + "-" + match[2], title=title, venue=venue, year=year,
                                 track="会议程序 · 轨道待核实", url=url.urljoin(root, match[1]), pdf="",
                                 arxiv="", authors="", abstract="", source_status="会议网站 Downloads"))
@@ -259,12 +259,14 @@ def put(db, incoming):
     return merged
 
 
-def chemistry_arxiv():
+def science_arxiv():
     queries = (
         '(all:"interatomic potential" OR all:"atomistic force field" OR all:"surface catalysis" OR all:"transition state" OR all:"enhanced sampling" OR all:"Boltzmann generator")',
         '((all:"diffusion model" OR all:"flow matching" OR all:"normalizing flow" OR all:"inverse design") AND (all:chemistry OR all:molecular OR all:crystal OR all:materials))',
         '((all:"foundation model" OR all:"active learning" OR all:"self-driving laboratory" OR all:"property prediction" OR all:retrosynthesis OR all:"large language model") AND (all:chemistry OR all:molecular OR all:crystal OR all:materials OR all:"electronic structure"))',
         '((all:"quantum chemistry" OR all:"electronic structure" OR all:spectroscopy) AND (cat:cs.LG OR cat:physics.chem-ph OR cat:cond-mat.mtrl-sci))',
+        '(all:"AI for science" OR all:AI4S OR all:"scientific machine learning" OR all:"scientific agent" OR all:"scientific reasoning" OR all:"equation discovery" OR all:"scientific multimodal")',
+        '((all:"neural operator" OR all:"physics informed" OR all:"diffusion model" OR all:"foundation model") AND (cat:physics.comp-ph OR cat:physics.ao-ph OR cat:cond-mat.mtrl-sci OR cat:math.NA))',
     )
     successful = 0
     seen = set()
@@ -287,7 +289,7 @@ def chemistry_arxiv():
 
 def refresh():
     year = datetime.now(CN).year
-    providers = {"arXiv": chemistry_arxiv}
+    providers = {"arXiv": science_arxiv}
     providers.update({venue: lambda venue=venue: conference_candidates(venue, year) for venue in VENUES[:3]})
     with closing(connect()) as db:
         # Conference indexes change infrequently. Retry failed providers on the next day.
@@ -310,7 +312,7 @@ def refresh():
                 tag, direct = classify(paper)
                 watched = any(name in paper.get("authors", "").casefold() for name in authors)
                 text = (paper["title"] + " " + paper.get("abstract", "")).lower()
-                if direct or watched or (topics_for(paper) and re.search(CHEMISTRY, text)):
+                if direct or watched or (topics_for(paper) and re.search(CHEMISTRY + "|" + SCIENCE, text)):
                     papers.append(paper)
             with closing(connect()) as db, db:
                 for paper in papers:

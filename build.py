@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import tracker
+from analysis import add_daily_notes
 from topics import TOPIC_RULES, topics_for
 
 ROOT = Path(__file__).resolve().parent
@@ -36,6 +37,10 @@ def public_record(paper):
     result.update({key: permitted(paper.get(key)) for key in LINK_FIELDS})
     result["arxiv"] = tracker.arxiv_id(paper.get("arxiv"))
     result["topics"] = topics_for(paper)
+    note = paper.get("ai")
+    if note:
+        result["ai"] = {k: note[k] for k in ("model", "date", "basis", "method", "transfer", "validation", "limits")}
+        result["ai"]["sources"] = [dict(label=item["label"], url=permitted(item["url"])) for item in note["sources"] if permitted(item["url"])]
     if result.get("track") == "主会" and result.get("venue") in {"ICML", "NeurIPS"}:
         result["ccf"] = {"grade": "A", "edition": "第七版", "url": tracker.CCF}
     return result
@@ -98,6 +103,16 @@ def build(output, offline, record_history=False):
 
     if len(editions.get(today, ())) != 3 or len(set(editions[today])) != 3:
         raise ValueError("Today's edition must contain three different papers.")
+    current_cards = [raw_papers[key] for key in editions[today]]
+    notes = add_daily_notes(current_cards) if not offline else {}
+    for key, note in notes.items():
+        raw_papers[key]["ai"] = note
+    for filename in sorted((ROOT / "history").glob("????-??-??.json"), reverse=True):
+        if filename.stem < cutoff:
+            break
+        for item in json.loads(filename.read_text(encoding="utf-8")).get("cards", []):
+            if item.get("ai") and item["id"] in raw_papers:
+                raw_papers[item["id"]].setdefault("ai", item["ai"])
     cards = {p["id"]: public_record(p) for p in raw_papers.values() if p.get("evidence")}
     for count, ids in enumerate(editions.values()):
         if any(not cards[key].get("evidence") or not cards[key].get("experiment") for key in ids):
