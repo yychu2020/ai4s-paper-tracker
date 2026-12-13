@@ -77,6 +77,7 @@
   "canllmsreasonlikeautomatedtheoremproversforrustverificationvcotbenchevaluatingviaverificationchainofthought": "LLM能像自动定理证明器一样为Rust验证进行推理吗？VCoT-Bench：通过验证链式思考进行评估",
   "canllmsreliablyidentifycausalconclusionsinscientificliteratureamultidisciplinaryevaluation": "大语言模型能否可靠识别科学文献中的因果结论？一项跨学科评估",
   "canmolecularevolutionmechanismenhancemolecularrepresentation": "分子进化机制能否增强分子表征？",
+  "canuniversalmachinelearninginteratomicpotentialscapturesmallpolaronsageometrybasedbenchmarkintransitionmetaloxides": "通用机器学习原子间势能否捕捉小极化子？过渡金属氧化物中的基于几何的基准测试",
   "cardiommflowagaussianpriorfreephysicsinformedflowmatchingframeworkforelectrocardiogramtommwaveradarsynthesis": "Cardio-mmFlow: 一种无高斯先验的物理信息流匹配框架，用于心电图到毫米波雷达合成",
   "careamolecularguidedfoundationmodelwithadaptiveregionmodelingforwholeslideimageanalysis": "CARE：用于全切片图像分析的分子引导基础模型，具有自适应区域建模",
   "carveverifiedexpansionforvariablelengthgenerationindiffusionlanguagemodels": "CARVE：扩散语言模型中可变长度生成的验证性扩展",
