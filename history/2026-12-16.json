@@ -1,0 +1,256 @@
+{
+  "day": "2026-12-16",
+  "cards": [
+    {
+      "id": "ax-2602.13725",
+      "zh": "MLIP-MC: 使用机器学习原子间势的吸附模拟",
+      "title": "MLIP-MC: Adsorption Simulations using Machine-Learned Interatomic Potentials",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "跨域基准",
+      "role": "精读",
+      "authors": "Connor W. Edwards; Fengxu Yang; Konstantin Stracke; Jack D. Evans",
+      "place": "2.1 MLIP-MC framework",
+      "kind": "自动定位 · 待校读",
+      "fact": "阅读原文摘要与下方段落，确认这一方法的设置及对照。",
+      "transfer": "借用任务定义或切分方式建立表面 MLIP 对照。",
+      "caveat": "按体系报告能量、力、势垒及推理耗时，留存坏样本。",
+      "experiment": "固定现有势和另一个公开势，在按吸附物与路径成组的 DFT 留出集对比。",
+      "decision": "先在当前的表面体系做分组留出验证，再决定是否增加计算。",
+      "discovered": "2026-12-11",
+      "published": "2026-02-14",
+      "date_label": "arXiv 首次发布",
+      "updated": "2026-12-08",
+      "version": "2602.13725v2",
+      "arxiv_published": "2026-02-14",
+      "arxiv_updated": "2026-12-08",
+      "related": [
+        "oc20",
+        "hetcat"
+      ],
+      "doi": "",
+      "zh_source": "GLM",
+      "url": "https://arxiv.org/abs/2602.13725",
+      "pdf": "https://arxiv.org/pdf/2602.13725v2",
+      "evidence": "https://arxiv.org/html/2602.13725v2#S2.SS1",
+      "date_url": "https://arxiv.org/abs/2602.13725",
+      "arxiv": "2602.13725",
+      "topics": [
+        "原子势与等变图网络",
+        "反应路径与催化",
+        "量子化学与电子结构",
+        "数据集与基准"
+      ],
+      "relevance": {
+        "value": 8,
+        "reasons": [
+          "涉及催化表面、吸附或异相催化",
+          "涉及相关的采样、生成、反应路径或不确定性方法",
+          "包含可查的基准、验证或实验线索"
+        ],
+        "basis": "题名、摘要和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "School of Physics, Chemistry and Earth Sciences, Adelaide University, South Australia 5000, Australia"
+        ],
+        "url": "https://arxiv.org/pdf/2602.13725v2#page=1",
+        "source": "原文 PDF 作者栏核对"
+      },
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-16",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "MLIP-MC是一个开源的Python框架，用于使用机器学习原子间势（MLIP）进行刚性框架的巨正则蒙特卡洛（GCMC）模拟。研究使用该框架，以CO2在ZIF-8、ZIF-4和Mg-MOF-74上的吸附为案例，将一系列通用模型与一个微调后的参考模型和两个经典力场（UFF和DREIDING）进行基准测试。",
+        "transfer": "迁移建议为：在需要快速评估不同条件下吸附应用的模型时，可使用MLIP-MC框架进行基准测试。",
+        "validation": "验证方案：变量为不同模型（通用MLIP、微调参考模型、经典力场）；基线为微调后的参考模型（基于DFT）和经典力场（UFF/DREIDING）；指标为亨利系数、等量吸附热和吸附量。",
+        "limits": "限制包括：当前通用MLIP存在系统性偏差，无法在所有框架中准确预测所有指标；通用模型在ZIFs中与最佳经典力场竞争力相当，仅在Mg-MOF-74的开放金属位点表现更优但计算成本更高；误差随CO2吸附量线性增长，反映吸附质-吸附质相互作用的累积不准确性。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2602.13725v2#page=2"
+          },
+          {
+            "label": "原文 PDF 第 4 页",
+            "url": "https://arxiv.org/pdf/2602.13725v2#page=4"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      }
+    },
+    {
+      "id": "risk",
+      "zh": "面向推荐系统的风险控制",
+      "title": "Risk Control for Recommendation Systems",
+      "venue": "其他",
+      "year": 2023,
+      "track": "正式发表",
+      "tag": "风险校准",
+      "role": "跨领域",
+      "authors": "Anastasios N. Angelopoulos; Stephen Bates; Michael I. Jordan; Jitendra Malik",
+      "place": "算法 1（PDF 第 6 页）",
+      "kind": "已校读",
+      "fact": "作者用 Learn then Test 对候选推荐策略的风险进行校准。",
+      "transfer": "借用独立校准与风险测试的流程，把高不确定性整条路径转给 DFT。",
+      "caveat": "同一条路径的相邻 NEB 图像高度相关，新表面分布漂移会削弱校准所需的可比性。",
+      "experiment": "冻结现有势和候选阈值。在路径级留出集用模型间最大势垒分歧排序。独立划分校准和测试路径，和固定阈值、随机回退比较同一 DFT 预算下的超容差路径比例和覆盖率。",
+      "decision": "样本少时只报告计数及区间。只有跨吸附物复测后仍节省 DFT、误差可控，才扩大范围。",
+      "discovered": "",
+      "published": "2023-08-17",
+      "date_label": "PMLR 论文集上线",
+      "related": [
+        "hetcat",
+        "oc20"
+      ],
+      "url": "https://proceedings.mlr.press/v204/angelopoulos23a.html",
+      "pdf": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf",
+      "evidence": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf#page=6",
+      "date_url": "https://proceedings.mlr.press/v204/",
+      "arxiv": "",
+      "topics": [
+        "主动学习与不确定性"
+      ],
+      "relevance": {
+        "value": 3,
+        "reasons": [
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "University of California, Berkeley"
+        ],
+        "url": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf#page=1",
+        "source": "原文 PDF 作者栏核对"
+      },
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-16",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用Learn then Test方法校准候选推荐策略的风险。输入校准数据、风险水平α、误差率δ、基础预测器πb和步长dλ，输出用于计算风险控制预测集(RCPS)的参数bλ。通过迭代调整λ，利用Hoeffding不等式等集中不等式检验FDR(Tλ)≤α的假设，当FDP估计值超过α时停止迭代并回溯一步确定参数。",
+        "transfer": "迁移建议为将该方法应用于其他需要风险控制的推荐场景，如电商商品推荐、内容推荐等，通过调整m参数（如设置m为K的20%）适应不同业务需求。",
+        "validation": "验证方案：变量为推荐策略参数λ，基线为既有参考数据中的FDR控制水平α，指标为FDP(Tλ(Xi),Yi)的均值及置信区间。使用独立同分布的校准数据，通过Hoeffding不等式计算P(FDR(Tλb)>α)是否≤α，验证风险控制效果。",
+        "limits": "限制包括：依赖独立同分布的校准数据假设，当数据分布变化时可能失效；FDP计算需预设参数m，m的选择影响结果；基础预测器πb的准确性直接影响最终推荐集质量，若πb本身偏差大则方法效果受限。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 6 页",
+            "url": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf#page=6"
+          },
+          {
+            "label": "原文 PDF 第 5 页",
+            "url": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf#page=5"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "unranked"
+      }
+    },
+    {
+      "id": "equiformer",
+      "zh": "EquiformerV2：让等变 Transformer 扩展到高阶表示",
+      "title": "EquiformerV2: Improved Equivariant Transformer for Scaling to Higher-Degree Representations",
+      "venue": "ICLR",
+      "year": 2024,
+      "track": "主会",
+      "tag": "局域等变图",
+      "role": "观察",
+      "authors": "Yi-Lun Liao; Brandon Wood; Abhishek Das; Tess Smidt",
+      "place": "§3 架构、§4 OC20 实验",
+      "kind": "已校读",
+      "fact": "通过新的归一化、注意力和非线性设计，论文将更高阶表示用于 OC20 表面任务并报告力和能量结果。",
+      "transfer": "直接用公开权重作外部基线，先测试方向性丰富的吸附构型是否值得引入高阶特征。",
+      "caveat": "OC20 能量及力的结论依赖其参考 DFT 与任务定义，不能替代反应路径验证。",
+      "experiment": "加载公开权重和现有势，对一条留出路径及一个留出吸附物各挑 10 个构型。确保元素、PBC 和标签单位一致，比较切向力、势垒、每步时间和峰值显存。",
+      "decision": "仅在路径指标有收益且单卡推理预算允许时考虑微调。",
+      "discovered": "",
+      "version": "2306.12059v3",
+      "arxiv_published": "2023-06-21",
+      "arxiv_updated": "2024-03-06",
+      "related": [
+        "oc20",
+        "mace"
+      ],
+      "url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/ab12e8f3443c1a789f595b18d8c597b4-Abstract-Conference.html",
+      "pdf": "https://proceedings.iclr.cc/paper_files/paper/2024/file/ab12e8f3443c1a789f595b18d8c597b4-Paper-Conference.pdf",
+      "evidence": "https://proceedings.iclr.cc/paper_files/paper/2024/file/ab12e8f3443c1a789f595b18d8c597b4-Paper-Conference.pdf#page=3",
+      "date_url": "",
+      "arxiv": "2306.12059",
+      "topics": [
+        "原子势与等变图网络",
+        "GNN · 可迁移图方法"
+      ],
+      "relevance": {
+        "value": 4,
+        "reasons": [
+          "有可对照的原子势架构或可迁移图方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "Massachusetts Institute of Technology FAIR, Meta ⋆Equal contribution {ylliao,tsmidt}@mit.edu {bmwood,abhshkdz}@meta.comhttps://github.com/atomicarchitects/equiformer_v2"
+        ],
+        "url": "https://arxiv.org/html/2306.12059v3",
+        "source": "arXiv HTML 作者栏"
+      },
+      "updates": [],
+      "gnn_track": "transfer",
+      "gnn_signals": [
+        "几何等变与方向信息"
+      ],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-16",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "EquiformerV2通过归一化、注意力和非线性设计改进等价变换器，使用张量积（结合Clebsch-Gordan系数）交互不同阶向量，采用深度张量积（DTP）将SO(3)张量积降为SO(2)线性运算，降低计算复杂度（从O(Lmax^6)到O(Lmax^3)），支持更高阶表示（如Lmax=8）。",
+        "transfer": "迁移建议：在需要高阶表示的分子性质预测任务（如力、能量）中，采用EquiformerV2的归一化、可分离激活与层归一化设计，结合张量积交互高阶特征，适配更高阶表示（如Lmax>4）。",
+        "validation": "验证方案：变量为模型架构（EquiformerV2 vs 原始Equiformer），基线为OC20数据集上的既有参考结果（如原始Equiformer的力/能量预测性能），指标为力（MAE）和能量（MAE）的改进幅度。",
+        "limits": "限制：方法依赖OC20数据集验证，未明确其他分子任务（如反应路径）的适用性；高阶表示（Lmax>8）的计算效率与性能需进一步验证；未说明模型在更大规模数据集（如QMOF）上的泛化能力。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://proceedings.iclr.cc/paper_files/paper/2024/file/ab12e8f3443c1a789f595b18d8c597b4-Paper-Conference.pdf#page=3"
+          },
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://proceedings.iclr.cc/paper_files/paper/2024/file/ab12e8f3443c1a789f595b18d8c597b4-Paper-Conference.pdf#page=2"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "ranked",
+        "grade": "A",
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      },
+      "archive": {
+        "archived": "2026-12-11",
+        "authors": "Yi-Lun Liao; Brandon Wood; Abhishek Das; Tess Smidt",
+        "changes": "None",
+        "license": "CC BY 4.0",
+        "license_source": "https://arxiv.org/html/2306.12059v3",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "name": "arxiv-2306.12059v3.pdf",
+        "original_pdf": "https://arxiv.org/pdf/2306.12059v3",
+        "sha256": "b6100110d9b4a65aa220f2e13f955975f86ff153cd2e8b401ca6db750b622a29",
+        "size": 5835582,
+        "source": "https://arxiv.org/html/2306.12059v3",
+        "title": "EquiformerV2: Improved Equivariant Transformer for Scaling to Higher-Degree Representations",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2306.12059v3.pdf"
+      }
+    }
+  ]
+}
