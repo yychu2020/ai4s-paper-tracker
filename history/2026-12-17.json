@@ -1,0 +1,294 @@
+{
+  "day": "2026-12-17",
+  "cards": [
+    {
+      "id": "ax-2612.24245",
+      "zh": "用于重元素吸附的机器学习原子间势：以石墨烯上的Hg为迈向超重元素的第一步",
+      "title": "Machine-Learning Interatomic Potentials for Heavy-Element Adsorption: Hg on Graphene as a First Step Toward Superheavy Elements",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "跨域基准",
+      "role": "精读",
+      "authors": "Shiladitya Karmakar; Miroslav Iliaš; Dipayan Sen",
+      "place": "2.1.\n\nMethods（PDF 第 3 页）",
+      "kind": "自动定位 · 待校读",
+      "fact": "阅读原文摘要与下方段落，确认这一方法的设置及对照。",
+      "transfer": "借用任务定义或切分方式建立表面 MLIP 对照。",
+      "caveat": "按体系报告能量、力、势垒及推理耗时，留存坏样本。",
+      "experiment": "固定现有势和另一个公开势，在按吸附物与路径成组的 DFT 留出集对比。",
+      "decision": "先在当前的表面体系做分组留出验证，再决定是否增加计算。",
+      "discovered": "2026-12-17",
+      "published": "2026-12-15",
+      "date_label": "arXiv 首次发布",
+      "updated": "2026-12-15",
+      "version": "2612.24245v1",
+      "arxiv_published": "2026-12-15",
+      "arxiv_updated": "2026-12-15",
+      "related": [
+        "oc20",
+        "hetcat"
+      ],
+      "doi": "",
+      "zh_source": "GLM",
+      "url": "https://arxiv.org/abs/2612.24245",
+      "pdf": "https://arxiv.org/pdf/2612.24245v1",
+      "evidence": "https://arxiv.org/pdf/2612.24245v1#page=3",
+      "date_url": "https://arxiv.org/abs/2612.24245",
+      "arxiv": "2612.24245",
+      "topics": [
+        "原子势与等变图网络",
+        "反应路径与催化",
+        "数据集与基准",
+        "GNN · 原子间势"
+      ],
+      "relevance": {
+        "value": 9,
+        "reasons": [
+          "涉及催化表面、吸附或异相催化",
+          "有可对照的原子势架构或可迁移图方法",
+          "包含可查的基准、验证或实验线索"
+        ],
+        "basis": "题名、摘要和主题"
+      },
+      "affiliation": {
+        "status": "pending"
+      },
+      "gnn_track": "potential",
+      "gnn_signals": [],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-17",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用DFT（PBE+D4）计算Hg在石墨烯上的吸附，生成包含81帧能量和力的数据集，基于此训练七种MLIP架构。评估时通过弛豫Hg在hollow和far位点，比较吸附能（E_ads）和平衡距离（d_eq）与DFT结果。",
+        "transfer": "为解决MLIP在超重元素（SHEs）上的局限性，建议在训练数据中增加沿脱附坐标的构型。",
+        "validation": "验证方案：变量为MLIP架构；基线为DFT（PBE+D4）计算结果；指标为Hg在hollow和far位点的吸附能（E_ads）和平衡距离（d_eq）。",
+        "limits": "当前方法忽略自旋轨道耦合（SOC），对Hg适用，但对超重同系物不适用；未考虑有限温度效应、表面扩散及缺陷/非晶表面。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://arxiv.org/pdf/2612.24245v1#page=3"
+          },
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2612.24245v1#page=2"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      },
+      "archive": {
+        "name": "arxiv-2612.24245v1.pdf",
+        "title": "Machine-Learning Interatomic Potentials for Heavy-Element Adsorption: Hg on Graphene as a First Step Toward Superheavy Elements",
+        "authors": "Shiladitya Karmakar; Miroslav Iliaš; Dipayan Sen",
+        "source": "https://arxiv.org/html/2612.24245v1",
+        "original_pdf": "https://arxiv.org/pdf/2612.24245v1",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "license_source": "https://arxiv.org/html/2612.24245v1",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.24245v1.pdf",
+        "sha256": "7e097e994c49bfe890f50e9acdbd8b7f372e78473f4a01acec7d1875dfef6050",
+        "size": 1650092,
+        "archived": "2026-12-17",
+        "changes": "None"
+      }
+    },
+    {
+      "id": "egnn",
+      "zh": "E(n) 等变图神经网络",
+      "title": "E(n) Equivariant Graph Neural Networks",
+      "venue": "ICML",
+      "year": 2021,
+      "track": "主会",
+      "tag": "局域等变图",
+      "role": "跨领域",
+      "authors": "Víctor Garcia Satorras; Emiel Hoogeboom; Max Welling",
+      "place": "§3、式 (3) 与 §5.1",
+      "kind": "已校读",
+      "fact": "EGCL 用距离平方参与标量消息，并用相对坐标乘标量来更新坐标，保留所列欧氏变换与置换的性质。",
+      "transfer": "把相对位移与标量门控作为同预算基线的几何约束。以原子标量能量求和，力取负梯度。",
+      "caveat": "表面需要带晶胞镜像的邻居位移。坐标更新是网络内部表示；不直接描述实时间动力学。",
+      "experiment": "在单张 GPU 上固定训练集、随机种子和训练步数。基线与几何约束版本使用同一周期邻居表。按吸附物及路径成组留出，先考察旋转/平移一致性，再测力、势垒和耗时。",
+      "decision": "优先保留留出指标同时改善的版本；若收益只出现在随机帧切分，记录为负结果。",
+      "discovered": "",
+      "published": "2021-07-01",
+      "date_label": "PMLR 论文集上线",
+      "version": "2102.09844v3",
+      "arxiv_published": "2021-02-19",
+      "arxiv_updated": "2022-02-16",
+      "related": [
+        "equiformer",
+        "mace"
+      ],
+      "url": "https://proceedings.mlr.press/v139/satorras21a.html",
+      "pdf": "https://proceedings.mlr.press/v139/satorras21a/satorras21a.pdf",
+      "evidence": "https://proceedings.mlr.press/v139/satorras21a/satorras21a.pdf#page=2",
+      "date_url": "https://proceedings.mlr.press/v139/",
+      "arxiv": "2102.09844",
+      "topics": [
+        "原子势与等变图网络",
+        "GNN · 可迁移图方法"
+      ],
+      "relevance": {
+        "value": 4,
+        "reasons": [
+          "有可对照的原子势架构或可迁移图方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "confirmed",
+        "corresponding": [
+          {
+            "name": "Victor Garcia Satorras",
+            "institutions": [
+              "UvA-Bosch Delta Lab, University of Amsterdam, Netherlands"
+            ]
+          },
+          {
+            "name": "Emiel Hoogeboom",
+            "institutions": [
+              "UvA-Bosch Delta Lab, University of Amsterdam, Netherlands"
+            ]
+          },
+          {
+            "name": "Max Welling",
+            "institutions": [
+              "UvA-Bosch Delta Lab, University of Amsterdam, Netherlands"
+            ]
+          }
+        ],
+        "institutions": [
+          "UvA-Bosch Delta Lab, University of Amsterdam, Netherlands"
+        ],
+        "url": "https://arxiv.org/html/2102.09844v3",
+        "source": "arXiv HTML 作者栏"
+      },
+      "updates": [
+        {
+          "day": "2021-07-01",
+          "labels": [
+            "来源上线"
+          ]
+        }
+      ],
+      "gnn_track": "transfer",
+      "gnn_signals": [
+        "几何等变与方向信息"
+      ],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-17",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "EGCL使用距离平方参与标量消息，通过相对坐标乘标量更新坐标，保留欧氏变换与置换性质。",
+        "transfer": "迁移建议：将EGCL应用于需要保持欧氏变换不变性的动态系统建模、图自编码器表示学习或分子性质预测任务。",
+        "validation": "验证方案：变量为输入图的平移向量g或正交矩阵Q；基线为标准GNN；指标为模型输出是否满足Qxl+1 + g, hl+1 = EGCL(Qxl + g, hl)的等变性。",
+        "limits": "限制：模型主要分析E(3)对称性，未明确扩展至更高维度；依赖附录A的证明，未在正文中详细展开。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://proceedings.mlr.press/v139/satorras21a/satorras21a.pdf#page=2"
+          },
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://proceedings.mlr.press/v139/satorras21a/satorras21a.pdf#page=3"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "ranked",
+        "grade": "A",
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      }
+    },
+    {
+      "id": "ax-2607.17129",
+      "zh": "STEP：用于数据高效学习磁性势能面的自旋张量等变势",
+      "title": "STEP: Spin Tensor Equivariant Potential for Data-Efficient Learning of Magnetic Potential Energy Surfaces",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "势能面诊断",
+      "role": "精读",
+      "authors": "Yuanqing Gao; Wen-Hao Luo; Lei Zhang; Jielong Zhang; Yan He; Kun Cao",
+      "place": "II The STEP Framework",
+      "kind": "自动定位 · 待校读",
+      "fact": "阅读原文摘要与下方段落，确认这一方法的设置及对照。",
+      "transfer": "在已有路径附近检查势能和力是否有不连续或伪极值。",
+      "caveat": "记录假峰位置和最高能量图像误差；只给重复出现的异常补 DFT。",
+      "experiment": "固定 MLIP，对两条留出路径各做 7–11 点键长扰动。画能量与切向力，并用已有 DFT 图像核验。",
+      "decision": "先在当前的表面体系做分组留出验证，再决定是否增加计算。",
+      "discovered": "2026-12-11",
+      "published": "2026-07-19",
+      "date_label": "arXiv 首次发布",
+      "updated": "2026-12-05",
+      "version": "2607.17129v2",
+      "arxiv_published": "2026-07-19",
+      "arxiv_updated": "2026-12-05",
+      "related": [
+        "bsct",
+        "hetcat"
+      ],
+      "doi": "",
+      "zh_source": "GLM",
+      "url": "https://arxiv.org/abs/2607.17129",
+      "pdf": "https://arxiv.org/pdf/2607.17129v2",
+      "evidence": "https://arxiv.org/html/2607.17129v2#S2",
+      "date_url": "https://arxiv.org/abs/2607.17129",
+      "arxiv": "2607.17129",
+      "topics": [
+        "物理约束与神经算子",
+        "原子势与等变图网络",
+        "数据集与基准",
+        "GNN · 原子间势"
+      ],
+      "relevance": {
+        "value": 9,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "有可对照的原子势架构或可迁移图方法",
+          "触及力误差、势垒、能量一致性或留出泛化等指标"
+        ],
+        "basis": "题名、摘要和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "Center for Neutron Science and Technology, Guangdong Provincial Key Laboratory of Magnetoelectric Physics and Devices, State Key Laboratory of Optoelectronic Materials and Technologies, School of Physics, Sun Yat-sen University, Guangzhou, 510275, China"
+        ],
+        "url": "https://arxiv.org/html/2607.17129v2",
+        "source": "arXiv HTML 作者栏"
+      },
+      "gnn_track": "potential",
+      "gnn_signals": [
+        "几何等变与方向信息",
+        "高体阶与张量表示"
+      ],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-17",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "STEP框架通过中心-环境张量积耦合中心自旋表示与局部自旋-晶格环境，将局部磁矩视为连续几何自由度并嵌入等变表示空间，提供对称允许的通道描述各向同性交换、反对称交换等磁相互作用，保持平移不变性和SO(3)等变性，能量层面通过特征对称化施加时间反演对称性。损失函数包括能量损失LE、力损失LF、应变损失LV和磁力损失LM，分别对应DFT参考值E、Fi,α、Wαβ、Fj,α，磁力损失可使用全向量或横向投影（针对刚性自旋应用），优化采用Adam（AMSGrad变体）和平台学习率调度器。",
+        "transfer": "迁移建议：在具有磁相互作用（如各向同性/反对称交换）的磁性材料（如单层CrI3、FeAl、CrN、Fe）中，利用STEP的等变表示和对称允许通道，结合小规模数据集（如高度紧凑数据集）复现声子/磁子谱、捕获磁极化子、驱动大规模自旋动力学模拟（如计算居里温度）。",
+        "validation": "验证方案：变量为模型结构（如高阶张量通道、迭代中心-环境耦合）、数据集规模；基线为既有参考数据（如DFT参考值、实验居里温度）；指标包括能量、力、磁力预测精度（通过学习曲线分析）、声子/磁子谱复现误差、磁极化子捕获能力、大规模自旋动力学模拟的居里温度与实验一致性。",
+        "limits": "限制：需依赖DFT参考数据训练，对非磁性或弱磁性体系适用性未明确；磁力损失需区分全向量与横向投影场景，刚性自旋应用需额外处理；大规模模拟的效率可能受模型复杂度影响，小规模复验需确保数据集代表性（如单层CrI3、Fe2Mo3O8等体系）。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2607.17129v2#page=2"
+          },
+          {
+            "label": "原文 PDF 第 6 页",
+            "url": "https://arxiv.org/pdf/2607.17129v2#page=6"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      }
+    }
+  ]
+}
