@@ -284,6 +284,21 @@
     "title": "Benchmarking Mechanistic Reasoning in Qualitative Physics",
     "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2609.34636v2.pdf"
   },
+  "arxiv-2610.37597v2": {
+    "archived": "2026-12-18",
+    "authors": "Adam Lahouari; Hengyu Zhou; Nikolaos Galanakis; Michael Kilgour; Daisuke Kuroshima; Jihye Han; Bart Kahr; Mark E. Tuckerman; Alexander G. Shtukenberg; Jutta Rogal",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://arxiv.org/html/2610.37597v2",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "arxiv-2610.37597v2.pdf",
+    "original_pdf": "https://arxiv.org/pdf/2610.37597v2",
+    "sha256": "e2e029f0a7839a34718727c29ef7da4f05cd6dbe3df053b56ea1fe36c613640b",
+    "size": 14996695,
+    "source": "https://arxiv.org/html/2610.37597v2",
+    "title": "The Acridine Polymorph Landscape: Characterization and Selective Control by Additives",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2610.37597v2.pdf"
+  },
   "arxiv-2611.03963v2": {
     "archived": "2026-12-12",
     "authors": "Fang Wu, Hongbin Lin, Bingchen Duan, Li Erran Li, Yuchen Wang, Mingxuan Cao, Yijun Ma, Yunxiang Mo, Yanchao Li, Kuan Pang, Juangui Xu, Zehong Wang, Xinyue Xu, Hanqun Cao, Dongwei Jiang, Jian Ma, Kejun Ying, Guanlue Li, Mingran Cao, Tianfan Fu, Yao Shu, Jure Leskovec, Yejin Choi",
@@ -403,6 +418,21 @@
     "source": "https://arxiv.org/html/2612.12553v2",
     "title": "Match While Alive: A Survival View of On-Policy Trajectory Distillation",
     "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.12553v2.pdf"
+  },
+  "arxiv-2612.13390v2": {
+    "archived": "2026-12-18",
+    "authors": "Ibrahim Buba Garba; Frew Gashaw Asefa; Saadi Chabane; Abdulgaffar Abdurrazaq; Abdullahi Lawal; Abdulsalam Aji Suleiman; Mukhtar Lawan Adam",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://arxiv.org/html/2612.13390v2",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "arxiv-2612.13390v2.pdf",
+    "original_pdf": "https://arxiv.org/pdf/2612.13390v2",
+    "sha256": "8ecd2ea0bdd518731dd87d6c0ec7b89a2a33d72707c4aff275560ee2089b0a13",
+    "size": 8561819,
+    "source": "https://arxiv.org/html/2612.13390v2",
+    "title": "Machine-Learning-Accelerated Crystal Structure Prediction of the Chalcohalide CuBiSeCl2: Competing Phases and Optoelectronic Properties",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.13390v2.pdf"
   },
   "arxiv-2612.14588v1": {
     "archived": "2026-12-12",
@@ -1214,6 +1244,21 @@
     "title": "Inverse Folding with Assignment Flow Matching",
     "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.22708v1.pdf"
   },
+  "arxiv-2612.22708v2": {
+    "archived": "2026-12-18",
+    "authors": "François Rozet; David Narganes-Carlon; Flaviu Cipcigan",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://arxiv.org/html/2612.22708v2",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "arxiv-2612.22708v2.pdf",
+    "original_pdf": "https://arxiv.org/pdf/2612.22708v2",
+    "sha256": "3f8919cd38b4416653a1edd7526e43d0052ff15ae44696e68ba40ecb693bfd97",
+    "size": 11195095,
+    "source": "https://arxiv.org/html/2612.22708v2",
+    "title": "Inverse Folding with Assignment Flow Matching",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.22708v2.pdf"
+  },
   "arxiv-2612.22808v1": {
     "archived": "2026-12-16",
     "authors": "Karolina Łempicka-Mirek; Jonas D. Ziegler; Jiang Cao; Nicolas Vetsch; Shengyu Shan; Yang Xu; Mauro Dossena; Takashi Taniguchi; Kenji Watanabe; Mathieu Luisier; Lukas Novotny",
@@ -1408,6 +1453,66 @@
     "source": "https://arxiv.org/html/2612.26332v1",
     "title": "Universal machine-learning potentials for solvation chemistry with r$^2$SCAN accuracy",
     "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.26332v1.pdf"
+  },
+  "arxiv-2612.26619v1": {
+    "archived": "2026-12-18",
+    "authors": "Noé Blassel; Louis Carillo; Antonin Coatantiec; Jean-Baptiste Himbert; Tony Lelièvre",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://arxiv.org/html/2612.26619v1",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "arxiv-2612.26619v1.pdf",
+    "original_pdf": "https://arxiv.org/pdf/2612.26619v1",
+    "sha256": "eb6f698d18fe335b3ec16d076b249df9eac5dbd2a46ee280acf8349759858484",
+    "size": 5390264,
+    "source": "https://arxiv.org/html/2612.26619v1",
+    "title": "Entropy Dissipation and Exponential Convergence for Adaptive Biasing Dynamics",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.26619v1.pdf"
+  },
+  "arxiv-2612.26876v1": {
+    "archived": "2026-12-18",
+    "authors": "Raidel Martin-Barrios; Raúl Bombín; Oihana Galparsoro; Cédric Crespos; Pascal Larregaray",
+    "changes": "None",
+    "license": "CC BY-SA 4.0",
+    "license_source": "https://arxiv.org/html/2612.26876v1",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "name": "arxiv-2612.26876v1.pdf",
+    "original_pdf": "https://arxiv.org/pdf/2612.26876v1",
+    "sha256": "a81207fe05297a82b7caea6bae05b712c4018be45e42485662eccbc0072fa309",
+    "size": 4386546,
+    "source": "https://arxiv.org/html/2612.26876v1",
+    "title": "Stereodynamics of hydrogen atoms scattering off hydrogen-covered tungsten surfaces",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.26876v1.pdf"
+  },
+  "arxiv-2612.27519v1": {
+    "archived": "2026-12-18",
+    "authors": "Hao Chen; Matteo Borghesi; Marco Faverzani; Alessandro Chiasera; Stefano Varas; Lara Pätzold; Petra Becker; Julia Küspert; Alessandro Puri; Paolo Biagioni; Christoph J. Sahle; Francesco d'Acapito; Markus Grüninger; Silvia Maria Pietralunga; Marco Moretti Sala",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://arxiv.org/html/2612.27519v1",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "arxiv-2612.27519v1.pdf",
+    "original_pdf": "https://arxiv.org/pdf/2612.27519v1",
+    "sha256": "e7c20c111e8a9b2f44cb4e5bdecfd877959183c945072d2f561b605208cbe7eb",
+    "size": 811073,
+    "source": "https://arxiv.org/html/2612.27519v1",
+    "title": "Electron localization and near-infrared absorption in WO$_{3-x}$ thin films",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.27519v1.pdf"
+  },
+  "arxiv-2612.27644v1": {
+    "archived": "2026-12-18",
+    "authors": "Victor M. Zavala; Angan Mukherjee; Joseph C. Flory",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://arxiv.org/html/2612.27644v1",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "arxiv-2612.27644v1.pdf",
+    "original_pdf": "https://arxiv.org/pdf/2612.27644v1",
+    "sha256": "f79b915a049ac0c5a5435ff214f01ec41ada1a6f714cdfe63094f5d6e1772731",
+    "size": 17790230,
+    "source": "https://arxiv.org/html/2612.27644v1",
+    "title": "Digital Twins for Chemical Engineering Research, Education, and Outreach",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.27644v1.pdf"
   },
   "pmlr-v300-cherian26a": {
     "archived": "2026-12-11",
