@@ -1,0 +1,261 @@
+{
+  "day": "2026-12-20",
+  "cards": [
+    {
+      "id": "ax-2610.17352",
+      "zh": "通用机器学习原子间势能否捕捉小极化子？过渡金属氧化物中的基于几何的基准测试",
+      "title": "Can Universal Machine-Learning Interatomic Potentials Capture Small Polarons? A Geometry-Based Benchmark in Transition-Metal Oxides",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "跨域基准",
+      "role": "精读",
+      "authors": "Vladislav Korostelev; Pjotrs Žguns; Konstantin Klyukin",
+      "place": "1 Methods",
+      "kind": "自动定位 · 待校读",
+      "fact": "阅读原文摘要与下方段落，确认这一方法的设置及对照。",
+      "transfer": "借用任务定义或切分方式建立表面 MLIP 对照。",
+      "caveat": "按体系报告能量、力、势垒及推理耗时，留存坏样本。",
+      "experiment": "固定现有势和另一个公开势，在按吸附物与路径成组的 DFT 留出集对比。",
+      "decision": "先在当前的表面体系做分组留出验证，再决定是否增加计算。",
+      "discovered": "2026-12-11",
+      "published": "2026-10-12",
+      "date_label": "arXiv 首次发布",
+      "updated": "2026-12-10",
+      "announced": "2026-12-11",
+      "version": "2610.17352v2",
+      "arxiv_published": "2026-10-12",
+      "arxiv_updated": "2026-12-10",
+      "related": [
+        "oc20",
+        "hetcat"
+      ],
+      "doi": "",
+      "zh_source": "GLM",
+      "url": "https://arxiv.org/abs/2610.17352",
+      "pdf": "https://arxiv.org/pdf/2610.17352v2",
+      "evidence": "https://arxiv.org/html/2610.17352v2#as1_S1",
+      "date_url": "https://arxiv.org/abs/2610.17352",
+      "arxiv": "2610.17352",
+      "topics": [
+        "原子势与等变图网络",
+        "反应路径与催化",
+        "数据集与基准"
+      ],
+      "relevance": {
+        "value": 7,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "涉及相关的采样、生成、反应路径或不确定性方法",
+          "包含可查的基准、验证或实验线索"
+        ],
+        "basis": "题名、摘要和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "Department of Materials Engineering, Auburn University, Auburn, Alabama 36849, United States",
+          "Institute of Solid State Physics, University of Latvia, 8 Kengaraga Street, Riga, LV-1063, Latvia"
+        ],
+        "url": "https://arxiv.org/pdf/2610.17352v2#page=1",
+        "source": "原文 PDF 作者栏核对"
+      },
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-13",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用几何描述符（Z-score）评估小极化子定位，该描述符基于过渡金属-氧（TM-O）键的几何伸长（Δdi = ddefect i - dpristine i）。通过掺杂中性间隙H或Li原子（H→H+ + e−，Li→Li+ + e−）或引入氧空位引入过剩电子，过剩电子可局域为小极化子。验证四种uMLIPs（CHGNetMP、MACEMPA med、MatRISOAM med、UMAOMAT s1p2），这些模型输入原子位置和元素种类，无明确电子自由度。",
+        "transfer": "迁移建议：在uMLIPs训练数据中纳入Hubbard-U处理过的过渡金属阳离子，以改善小极化子定位的再现性；探索通过几何描述符（如Z-score）跟踪uMLIPs中极化子定位的通用性。",
+        "validation": "验证方案：变量为uMLIPs模型（CHGNetMP、MACEMPA med、MatRISOAM med、UMAOMAT s1p2）；基线为DFT+U计算（U≈2.3 eV时Z1和Z1/Z2的跳跃不连续性，以及|Δμ(Ti)|max）；指标为Z-score（Z1、Z1/Z2）和最大 onsite 磁矩变化|Δμ(Ti)|max。",
+        "limits": "限制：所有测试模型均未再现DFT+U对未在训练数据中用Hubbard U处理的过渡金属阳离子的局域化；无模型稳定空间分离的供体-极化子构型，均倾向于在缺陷位点附近局域化；uMLIPs缺乏明确电子自由度，依赖化学掺杂引入过剩电子。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 5 页",
+            "url": "https://arxiv.org/pdf/2610.17352v2#page=5"
+          },
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2610.17352v2#page=2"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      }
+    },
+    {
+      "id": "ts",
+      "zh": "用原子势启动过渡态搜索",
+      "title": "Reliable and Efficient Automated Transition-State Searches with Machine-Learned Interatomic Potentials",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "过渡态搜索",
+      "role": "跨领域",
+      "place": "比较 MLIP 预优化和 DFT 精修的结果",
+      "kind": "已校读",
+      "fact": "论文比较以 MLIP 提议结构、随后用 DFT 梯度精修的一系列过渡态搜索流程。",
+      "transfer": "用 MLIP 只做路径预优化，将关键结构与驻点身份留给现有 DFT 流程核验。",
+      "caveat": "论文的分子体系成功率无法直接外推到含周期表面、固定底层和多重吸附位的路径。",
+      "experiment": "用两条已收敛路径，相同端点分别做现有 DFT 搜索和 MLIP 预优化后 DFT 精修。核验虚频和反应方向，报告 DFT 力调用次数、最终势垒差和失败率。",
+      "decision": "若搜索失败或驻点改换通道，用已有 DFT 路径复位并记录具体失败模式。",
+      "discovered": "",
+      "published": "2026-04-01",
+      "date_label": "arXiv 首次发布",
+      "version": "2604.00405v1",
+      "arxiv_published": "2026-04-01",
+      "arxiv_updated": "2026-04-01",
+      "related": [
+        "hetcat",
+        "bsct"
+      ],
+      "url": "https://arxiv.org/abs/2604.00405",
+      "pdf": "https://arxiv.org/pdf/2604.00405",
+      "evidence": "https://arxiv.org/html/2604.00405v1",
+      "date_url": "https://arxiv.org/abs/2604.00405",
+      "arxiv": "2604.00405",
+      "topics": [
+        "反应路径与催化",
+        "原子势与等变图网络"
+      ],
+      "relevance": {
+        "value": 6,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "unknown",
+        "corresponding": [],
+        "institutions": [],
+        "url": "https://arxiv.org/pdf/2604.00405#page=1",
+        "source": "原文 PDF 作者栏核对"
+      },
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-13",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用机器学习势（MLIP）提议结构，随后用密度泛函理论（DFT）梯度精修过渡态。具体流程为：先用MLIP或半经验DFT通过冻结字符串法（FSM）生成反应路径，选取最高能量中间结构作为过渡态猜测；该猜测可直接进行DFT精修（原生流程），或先经低水平势（MLIP或半经验DFT）精修后再进行DFT精修（低水平精修流程）。",
+        "transfer": "将MLIP预优化与DFT精修结合的流程迁移至其他反应路径搜索方法（如 nudged elastic band, NEB），或用于更大规模系统以减少高精度计算次数。",
+        "validation": "验证方案：变量为过渡态搜索流程（原生流程 vs 低水平精修流程）；基线为传统DFT直接搜索过渡态；指标为过渡态能量、反应路径能量分布、计算耗时。优先使用既有DFT数据作为基线对比。",
+        "limits": "MLIP的精度可能影响过渡态猜测质量，低水平精修可能遗漏最小能量路径；流程依赖特定势函数和优化方法，迁移需调整参数。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2604.00405#page=2"
+          },
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://arxiv.org/pdf/2604.00405#page=3"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      }
+    },
+    {
+      "id": "adsnet",
+      "zh": "AdsNet：用局部图直接预测吸附能",
+      "title": "AdsNet: A Graph Neural Network for Direct Adsorption Energy Prediction",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "局域等变图",
+      "role": "观察",
+      "place": "§3.2、图 2",
+      "kind": "已校读",
+      "fact": "作者以吸附物和截断范围内的表面邻居构建局部图，用标量与向量消息直接预测吸附能。",
+      "transfer": "将吸附位点子图用于候选初筛，考察推理成本和相对位点排序。",
+      "caveat": "局域裁剪可能忽略深层弛豫与远程相互作用。原文任务的直接吸附能预测也不足以验证过渡态附近的力。",
+      "experiment": "固定 DFT 标签与构型，用两个截断半径建立局域基线，在未见吸附物和完整路径上分组检测。先比较位点排序、吸附能误差与毫秒每构型，再用现有全体系势评估坏样本的势垒。",
+      "decision": "只在位点排序稳定且节省时间时采用为初筛；将失序体系保存为负结果。",
+      "discovered": "",
+      "published": "2026-11-19",
+      "date_label": "arXiv 首次发布",
+      "version": "2611.25646v1",
+      "arxiv_published": "2026-11-19",
+      "arxiv_updated": "2026-11-19",
+      "related": [
+        "equiformer",
+        "hetcat"
+      ],
+      "url": "https://arxiv.org/abs/2611.25646",
+      "pdf": "https://arxiv.org/pdf/2611.25646",
+      "evidence": "https://arxiv.org/html/2611.25646v1#S3.SS2",
+      "date_url": "https://arxiv.org/abs/2611.25646",
+      "arxiv": "2611.25646",
+      "topics": [
+        "反应路径与催化"
+      ],
+      "relevance": {
+        "value": 3,
+        "reasons": [
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "confirmed",
+        "corresponding": [
+          {
+            "name": "Changzhi Ai",
+            "institutions": [
+              "Department of Chemical Engineering, Stanford University",
+              "SUNCAT Center for Interface Science and Catalysis, SLAC National Accelerator Laboratory"
+            ],
+            "pages": [
+              1
+            ]
+          }
+        ],
+        "institutions": [],
+        "url": "https://arxiv.org/pdf/2611.25646v1#page=1",
+        "source": "arXiv v1 PDF 作者编号与通讯脚注"
+      },
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-13",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "以吸附物和截断范围内的表面邻居构建局部图，用标量与向量消息直接预测吸附能",
+        "transfer": "迁移建议：将该方法应用于其他表面反应的中间体吸附能预测，如CO2还原或氮气合成氨中的关键步骤",
+        "validation": "验证方案：变量为不同催化剂表面和吸附物，基线为DFT计算结果，指标为吸附能预测的均方根误差（RMSE）",
+        "limits": "限制：模型依赖局部图构建，可能无法捕捉长程相互作用；仅适用于已训练的吸附物类型，泛化性受限于训练数据",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2611.25646#page=2"
+          },
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://arxiv.org/pdf/2611.25646#page=3"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      },
+      "archive": {
+        "archived": "2026-12-11",
+        "authors": "Changzhi Ai; Frank Abild-Pedersen; Johannes Voss",
+        "changes": "None",
+        "license": "CC BY 4.0",
+        "license_source": "https://arxiv.org/html/2611.25646v1",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "name": "arxiv-2611.25646v1.pdf",
+        "original_pdf": "https://arxiv.org/pdf/2611.25646v1",
+        "sha256": "aba7d39efb24d2c382a4e2cc287492a31982ebe08577275e85489a63c9f2b623",
+        "size": 1856271,
+        "source": "https://arxiv.org/html/2611.25646v1",
+        "title": "AdsNet: A Graph Neural Network for Direct Adsorption Energy Prediction",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2611.25646v1.pdf"
+      }
+    }
+  ]
+}
