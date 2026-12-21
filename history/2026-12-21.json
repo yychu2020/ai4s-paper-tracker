@@ -1,0 +1,234 @@
+{
+  "day": "2026-12-21",
+  "cards": [
+    {
+      "id": "ax-2609.15299",
+      "zh": "无机半导体纳米晶动态稳定性的机器学习原子间势基准测试：以CdSe为例",
+      "title": "Benchmarking Machine-Learning Interatomic Potentials for Dynamical Stability in Inorganic Semiconductor Nanocrystals: A CdSe Case Study",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "跨域基准",
+      "role": "精读",
+      "authors": "M. Usman; M. Suleymanova; Z. U. Abideen; M. Fernández-Pendás; I. Infante",
+      "place": "2. Methodology（PDF 第 3 页）",
+      "kind": "自动定位 · 待校读",
+      "fact": "阅读原文摘要与下方段落，确认这一方法的设置及对照。",
+      "transfer": "借用任务定义或切分方式建立表面 MLIP 对照。",
+      "caveat": "按体系报告能量、力、势垒及推理耗时，留存坏样本。",
+      "experiment": "固定现有势和另一个公开势，在按吸附物与路径成组的 DFT 留出集对比。",
+      "decision": "先在当前的表面体系做分组留出验证，再决定是否增加计算。",
+      "discovered": "2026-12-12",
+      "published": "2026-09-14",
+      "date_label": "arXiv 首次发布",
+      "updated": "2026-09-14",
+      "version": "2609.15299v1",
+      "arxiv_published": "2026-09-14",
+      "arxiv_updated": "2026-09-14",
+      "related": [
+        "oc20",
+        "hetcat"
+      ],
+      "doi": "",
+      "zh_source": "GLM",
+      "url": "https://arxiv.org/abs/2609.15299",
+      "pdf": "https://arxiv.org/pdf/2609.15299v1",
+      "evidence": "https://arxiv.org/pdf/2609.15299v1#page=3",
+      "date_url": "https://arxiv.org/abs/2609.15299",
+      "arxiv": "2609.15299",
+      "topics": [
+        "多尺度模拟与自由能",
+        "原子势与等变图网络",
+        "量子化学与电子结构",
+        "主动学习与不确定性",
+        "数据集与基准",
+        "GNN · 原子间势"
+      ],
+      "relevance": {
+        "value": 9,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "有可对照的原子势架构或可迁移图方法",
+          "触及力误差、势垒、能量一致性或留出泛化等指标"
+        ],
+        "basis": "题名、摘要和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "BCMaterials, Basque Center for Materials, Applications, and Nanostructures, UPV/EHU Science Park, Leioa, 48940 Spain",
+          "Departamento de Metodos Cuantitativos, Facultad de Economia y Empresa, University of the Basque Country (UPV/EHU), Leioa, Spain",
+          "Ikerbasque Basque Foundation for Science, Plaza Euskadi 5, Bilbao, 48009 Spain"
+        ],
+        "url": "https://arxiv.org/pdf/2609.15299v1#page=1",
+        "source": "原文 PDF 作者栏核对"
+      },
+      "gnn_track": "potential",
+      "gnn_signals": [],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-14",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "方法包括：1) 构建参考CdSe数据集：使用离散CdSe量子点模型（约2nm直径，149个原子，Cd68Se55Cl26化学计量比，截角立方八面体形态，Cl-配体钝化{100}晶面）；2) 基准测试框架：确保所有模型在数据预处理、训练和后处理（分子动力学模拟）阶段严格一致；3) 评估MLIPs：比较不变性和等变GNN架构在有限半导体纳米晶体上的性能，建立可复现的评估协议。",
+        "transfer": "迁移建议：将不确定性驱动的主动学习应用于其他化学异质量子点表面，识别欠表示构型以提升预测精度和动力学稳定性；将基准测试框架扩展至不同尺寸（3-4nm）的量子点，验证模型在更大体系中的适用性。",
+        "validation": "验证方案：变量为量子点尺寸（2nm vs 3-4nm），基线为传统Kohn-Sham DFT计算结果，指标包括结构稳定性（如原子位移、键长变化）、动力学稳定性（如分子动力学模拟中的能量波动）及预测精度（与DFT结果的偏差）。",
+        "limits": "限制：1) 量子点尺寸较小（2nm），可能无法完全代表实验合成尺寸（3-4nm）的物理特性；2) 仅以CdSe为案例，未涵盖其他半导体材料；3) 依赖DFT作为参考，其自身计算误差可能影响基准测试的准确性；4) 主动学习的效果需在更大体系中进一步验证。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://arxiv.org/pdf/2609.15299v1#page=3"
+          },
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2609.15299v1#page=2"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      }
+    },
+    {
+      "id": "regflow",
+      "zh": "RegFlow：用回归训练 Boltzmann 生成器",
+      "title": "Efficient Regression-based Training of Normalizing Flows for Boltzmann Generators",
+      "venue": "ICLR",
+      "year": 2026,
+      "track": "会议程序 · 轨道待核实",
+      "tag": "流匹配与生成流",
+      "role": "跨领域",
+      "place": "训练策略与实验对照（PDF 第 5 页）",
+      "kind": "已校读",
+      "fact": "作者将归一化流的训练转为回归，比较不同训练方式在 Boltzmann 生成中的采样误差与成本。",
+      "transfer": "把二维吸附构象的生成样本用作多个初始种子，再对平衡分布进行重加权。",
+      "caveat": "跨能垒和给出正确平衡概率是两个不同指标。靠近未覆盖的反应区域时，参考势误差可能主导结果。",
+      "experiment": "在冻结的现有 MLIP 上选两个已知亚稳态，使用同等能量和力调用次数对比短程多起点 MD 与流生成加重加权。用原有长轨迹或小范围 umbrella 参考检查能谷占比、有效样本量和过垒覆盖。",
+      "decision": "只有覆盖和重加权后的能谷占比都稳定时，再迁移到更高维体系。",
+      "discovered": "",
+      "related": [
+        "skmd",
+        "bsct"
+      ],
+      "url": "https://iclr.cc/virtual/2026/poster/10008464",
+      "pdf": "https://openreview.net/pdf/e177e04b2fbdb178de67099b92b9ff40ca07dd78.pdf",
+      "evidence": "https://openreview.net/pdf/e177e04b2fbdb178de67099b92b9ff40ca07dd78.pdf#page=5",
+      "date_url": "",
+      "arxiv": "",
+      "topics": [
+        "增强采样",
+        "流匹配与生成流"
+      ],
+      "relevance": {
+        "value": 3,
+        "reasons": [
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "unknown"
+      },
+      "updates": [],
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-14",
+        "basis": "人工校读笔记",
+        "method": "将归一化流训练转为回归，比较不同训练方式在玻尔兹曼生成中的采样误差与成本",
+        "transfer": "将回归训练策略迁移至其他生成模型或采样任务",
+        "validation": "变量：训练方式；基线：传统训练方法；指标：采样误差与成本",
+        "limits": "未明确具体模型或数据集，验证方案依赖既有参考数据",
+        "sources": [
+          {
+            "label": "训练策略与实验对照（PDF 第 5 页）",
+            "url": "https://openreview.net/pdf/e177e04b2fbdb178de67099b92b9ff40ca07dd78.pdf#page=5"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "venue",
+        "grade": "A",
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      }
+    },
+    {
+      "id": "matris",
+      "zh": "MatRIS：用三体注意力做高效原子势",
+      "title": "MatRIS: Toward Reliable and Efficient Pretrained Machine Learning Interatomic Potentials",
+      "venue": "ICLR",
+      "year": 2026,
+      "track": "会议程序 · 轨道待核实",
+      "tag": "高体阶表示",
+      "role": "观察",
+      "authors": "Yuanchang Zhou; Siyu Hu; Xiangyu Zhang; Hongyu Wang; Guangming Tan; Weile Jia",
+      "place": "附录的三体注意力消融，表 4(a)",
+      "kind": "已校读",
+      "fact": "MatRIS 使用不变表示和可分离注意力表达三体几何，附录比较去除相应结构后的性能。",
+      "transfer": "把公开权重用于表面单点推理对照，检验低开销三体建模是否能跟上高体阶等变势。",
+      "caveat": "晶体性质和分子评测与表面低配位、吸附以及过渡态的误差来源不同。",
+      "experiment": "固定一个吸附物和两条路径，对 MatRIS 与现有势分别跑相同单点。统计 PBC 表面构型的最大力误差、势垒差、单卡耗时与显存。",
+      "decision": "耗时有收益且势垒误差达到预设容差时，再考虑引入工作流。",
+      "discovered": "",
+      "related": [
+        "mace",
+        "hetcat"
+      ],
+      "url": "https://iclr.cc/virtual/2026/poster/10011410",
+      "pdf": "https://proceedings.iclr.cc/paper_files/paper/2026/file/8cd1080c50e15e72414666c2f7637506-Paper-Conference.pdf",
+      "evidence": "https://openreview.net/pdf?id=5xBT5Ziute#page=19",
+      "date_url": "",
+      "arxiv": "",
+      "topics": [
+        "原子势与等变图网络"
+      ],
+      "relevance": {
+        "value": 5,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "可作为原子势训练或评测的对照"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "State Key Lab of Processors, Institute of Computing Technology, Chinese Academy of Sciences",
+          "University of Chinese Academy of Sciences",
+          "School of Advanced Interdisciplinary Sciences, UCAS"
+        ],
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/8cd1080c50e15e72414666c2f7637506-Paper-Conference.pdf#page=1",
+        "source": "原文 PDF 作者栏核对"
+      },
+      "updates": [],
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-14",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "MatRIS 使用不变表示和可分离注意力表达三体几何，附录通过消融实验比较去除相应结构后的性能。",
+        "transfer": "迁移建议为将 MatRIS 的不变表示和可分离注意力结构迁移到其他需要处理三体几何的机器学习任务中。",
+        "validation": "验证方案：变量为是否使用不变表示和可分离注意力结构，基线为去除相应结构后的模型，指标为分子零样本基准（如能量、力的 MAE、RMSE）和 MDR 声子基准（如 ωmax、S、F、CV 的 MAE）。",
+        "limits": "限制为附录仅比较了去除三体注意力结构后的性能，未提供更详细的消融实验细节；验证指标依赖既有参考数据（如 DFT 结果），可能受参考数据质量影响。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 9 页",
+            "url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/8cd1080c50e15e72414666c2f7637506-Paper-Conference.pdf#page=9"
+          },
+          {
+            "label": "原文 PDF 第 8 页",
+            "url": "https://proceedings.iclr.cc/paper_files/paper/2026/file/8cd1080c50e15e72414666c2f7637506-Paper-Conference.pdf#page=8"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "venue",
+        "grade": "A",
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      }
+    }
+  ]
+}
