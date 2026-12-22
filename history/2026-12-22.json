@@ -1,0 +1,262 @@
+{
+  "day": "2026-12-22",
+  "cards": [
+    {
+      "id": "hetcat",
+      "zh": "HetCat26：评估通用原子势在多相催化中的迁移",
+      "title": "Assessing the Transferability of General-Purpose Machine-Learning Interatomic Potentials for Heterogeneous Catalysis with HetCat26",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "跨域基准",
+      "role": "精读",
+      "place": "图 4–5 与补充材料 §S1.3",
+      "kind": "已校读",
+      "fact": "预印本分任务比较通用势的表面、吸附、位点和反应路径表现，报告 Cu 体系势垒及位点依赖。",
+      "transfer": "借用按活性位点和于同一理论级别分组的评估，让总体 MAE 对应到具体失效体系。",
+      "caveat": "势垒结论依赖所测反应、表面和 DFT 设置。低配位、金属氧化物及混用泛函需独立审查。",
+      "experiment": "用现有势和一个公开通用势对 2 条留出路径做单点。固定各路径的 DFT 泛函、色散和参考能，按路径输出力 MAE、相对势垒、位点排序和最坏误差。",
+      "decision": "若两势各擅长不同位点，先追踪低配位路径，避免用总体均值做模型替换。",
+      "discovered": "",
+      "published": "2026-09-24",
+      "date_label": "arXiv 首次发布",
+      "version": "2609.30621v2",
+      "arxiv_published": "2026-09-24",
+      "arxiv_updated": "2026-11-18",
+      "related": [
+        "mace",
+        "bsct"
+      ],
+      "url": "https://arxiv.org/abs/2609.30621",
+      "pdf": "https://arxiv.org/pdf/2609.30621",
+      "evidence": "https://arxiv.org/html/2609.30621v1#S1.SS3",
+      "date_url": "https://arxiv.org/abs/2609.30621",
+      "arxiv": "2609.30621",
+      "topics": [
+        "原子势与等变图网络",
+        "反应路径与催化"
+      ],
+      "relevance": {
+        "value": 7,
+        "reasons": [
+          "涉及催化表面、吸附或异相催化",
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "unknown"
+      },
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-22",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用 HetCat26 基准测试集评估预训练的通用机器学习原子间势（MLIPs），涵盖表面能、金属-金属氧化物相互作用、吸附和催化反应网络等催化建模关键方面。评估了十八个基础模型，比较其在现有通用材料基准测试与 HetCat26 上的表现，分析训练数据一致性（如 PBE 与 PBE+U 计算是否混合）对模型性能的影响。",
+        "transfer": "建议在催化建模中优先使用 eSEN-30M-OAM、SevenNet-Omni-i12 和 MACE-MH-1-OMAT 等在 HetCat26 上表现优异的模型；强调训练数据需保持一致性（避免混合 PBE 和 PBE+U 计算）；指出当前模型在吸附能和位点偏好预测上存在较大误差，需针对性优化以提升在异相催化中的迁移能力。",
+        "validation": "变量：不同 MLIP 模型（如 eSEN-30M-OAM、SevenNet-Omni-i12、MACE-MH-1-OMAT 等）；基线：现有通用材料基准测试（如 Matbench Discovery、LAMBench）的性能表现；指标：HetCat26 中的表面能、吸附能、反应能垒等催化相关指标的预测误差，以及 DFT 位点偏好的复现率。",
+        "limits": "当前模型在吸附能预测和 DFT 位点偏好复现上存在较大误差；通用材料基准测试性能与催化建模性能相关性弱，无法直接推断模型在异相催化中的迁移能力；训练数据混合（如 PBE 与 PBE+U）会降低模型准确性；催化体系（如低配位表面位点、非平衡反应路径）对模型迁移性构成严格挑战。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2609.30621#page=2"
+          },
+          {
+            "label": "原文 PDF 第 4 页",
+            "url": "https://arxiv.org/pdf/2609.30621#page=4"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      },
+      "archive": {
+        "archived": "2026-12-11",
+        "authors": "Alexandre Peuch; Angus Whiteside; Giaan Kler-Young; Kaifeng Niu; Jinwoo Hwang; Manos Mavrikakis; Angelos Michaelides; Fabian Berger",
+        "changes": "None",
+        "license": "CC BY 4.0",
+        "license_source": "https://arxiv.org/html/2609.30621v2",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "name": "arxiv-2609.30621v2.pdf",
+        "original_pdf": "https://arxiv.org/pdf/2609.30621v2",
+        "sha256": "0fbda21bcfb72a5abfb9f0f3fdda43a44fd752d21825d1a82a0eb18fd1b5cf37",
+        "size": 6433238,
+        "source": "https://arxiv.org/html/2609.30621v2",
+        "title": "Assessing the Transferability of General-Purpose Machine-Learning Interatomic Potentials for Heterogeneous Catalysis with HetCat26",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2609.30621v2.pdf"
+      }
+    },
+    {
+      "id": "acl-mol-survey",
+      "zh": "文本引导的分子发现与优化综述",
+      "title": "A Survey of Large Language Models for Text-Guided Molecular Discovery: From Molecule Generation to Optimization",
+      "venue": "ACL",
+      "year": 2026,
+      "track": "主会长文",
+      "tag": "基础模型与化学语言模型",
+      "role": "跨领域",
+      "authors": "Ziqing Wang; Kexin Zhang; Zihan Zhao; Yibo Wen; Abhishek Pandey; Han Liu; Kaize Ding",
+      "place": "附录 H.1 实验框架（PDF 第 27 页）",
+      "kind": "已校读",
+      "fact": "综述在统一模板下比较分子生成和单属性优化，分别报告有效性、目标控制和多样性。",
+      "transfer": "把生成有效性和物理目标达成率分开，避免将格式正确视作候选可靠。",
+      "caveat": "文中基准集中于分子；周期性催化表面需要独立的几何和能量验证。",
+      "experiment": "用同一吸附物与固定晶胞，等预算比较模板提议和随机候选。统一去重与 MLIP 弛豫，分别统计有效构型率、已知位点覆盖和 DFT 复核通过率。",
+      "decision": "候选覆盖与复核通过率均改善时再扩大生成规模。",
+      "discovered": "",
+      "published": "2026-07",
+      "date_label": "ACL Anthology 论文集日期",
+      "related": [
+        "adsnet",
+        "diffcsp"
+      ],
+      "doi": "10.18653/v1/2026.acl-long.2026",
+      "url": "https://aclanthology.org/2026.acl-long.2026/",
+      "pdf": "https://aclanthology.org/2026.acl-long.2026.pdf",
+      "evidence": "https://aclanthology.org/2026.acl-long.2026.pdf#page=27",
+      "date_url": "https://aclanthology.org/volumes/2026.acl-long/",
+      "arxiv": "",
+      "topics": [
+        "材料与分子逆向设计",
+        "基础模型与化学语言模型",
+        "数据集与基准"
+      ],
+      "relevance": {
+        "value": 4,
+        "reasons": [
+          "研究材料、分子或化学体系",
+          "包含可查的基准、验证或实验线索"
+        ],
+        "basis": "题名、摘要和主题"
+      },
+      "affiliation": {
+        "status": "unknown"
+      },
+      "updates": [],
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-22",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用统一模板比较分子生成和单属性优化，评估有效性、目标控制和多样性。有效性通过QED、LogP、TPSA等单属性指标和成功率、帕累托最优性等多属性优化指标衡量；目标控制通过指令遵循准确性和多步推理能力评估；多样性通过新颖率、内部多样性（IntDiv）和骨架分析衡量。",
+        "transfer": "建议迁移统一基准框架，包含为LLM设计的标准化训练/验证/测试集（防止数据泄露）、涵盖指令遵循、多步推理、表示鲁棒性（SMILES、IUPAC、自然语言）的全面评估指标，以及持续更新的排行榜。",
+        "validation": "变量：不同LLM模型；基线：传统生成模型（如MOSES、GuacaMol框架下的模型）；指标：有效性（QED、LogP、TPSA）、目标控制（指令遵循准确率、多步推理能力）、多样性（新颖率、IntDiv、骨架分析）。优先使用既有参考数据如MOSES、GuacaMol的基准数据。",
+        "limits": "排除LLM协调外部工具（如逆合成规划、实验室自动化）、科学推理（如假设发现、文献挖掘）、传统图生成模型或参数低于1B的专用化学语言模型的应用；依赖计算验证，缺乏实验验证。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 9 页",
+            "url": "https://aclanthology.org/2026.acl-long.2026.pdf#page=9"
+          },
+          {
+            "label": "原文 PDF 第 8 页",
+            "url": "https://aclanthology.org/2026.acl-long.2026.pdf#page=8"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "ranked",
+        "grade": "A",
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      }
+    },
+    {
+      "id": "fine",
+      "zh": "用催化数据系统微调 MACE 原子势",
+      "title": "Systematic Fine-Tuning of MACE Interatomic Potentials for Catalysis",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "迁移微调",
+      "role": "精读",
+      "place": "结果中的 OOD 反应势垒比较",
+      "kind": "已校读",
+      "fact": "作者比较 MACE 的不同催化数据微调设置，并评估与训练域不同的 CO₂ 还原路径势垒。",
+      "transfer": "用冻结基线、少量域内微调和等量路径近邻数据微调，拆开标签量与数据构成的作用。",
+      "caveat": "吸附态训练数据的收益会随表面元素、反应类型和 DFT 标签一致性变化。",
+      "experiment": "对同一个公开权重做三组比较：零微调、同标签成本的平衡采样微调、增加路径附近样本的微调。至少完整留出一种吸附物和一条反应路径，比较力和势垒，并记录 GPU 小时。",
+      "decision": "只有迁移收益在留出的路径与吸附物上均存在，才投入更大标注预算。",
+      "discovered": "",
+      "published": "2026-05-10",
+      "date_label": "arXiv 首次发布",
+      "version": "2605.09394v1",
+      "arxiv_published": "2026-05-10",
+      "arxiv_updated": "2026-05-10",
+      "related": [
+        "mace",
+        "hetcat"
+      ],
+      "url": "https://arxiv.org/abs/2605.09394",
+      "pdf": "https://arxiv.org/pdf/2605.09394",
+      "evidence": "https://arxiv.org/html/2605.09394v1",
+      "date_url": "https://arxiv.org/abs/2605.09394",
+      "arxiv": "2605.09394",
+      "topics": [
+        "原子势与等变图网络",
+        "反应路径与催化",
+        "GNN · 原子间势"
+      ],
+      "relevance": {
+        "value": 7,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "有可对照的原子势架构或可迁移图方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "Department of Chemistry and Biochemistry, University of South Carolina, Columbia, 29208, SC, United States",
+          "Materials, Chemical, and Computational Science Directorate, National Laboratory of the Rockies, Golden, 80401, CO, United States",
+          "Department of Materials Science and Engineering, Rensselaer Polytechnic Institute, Troy, 12180, NY, United States",
+          "Engineering Laboratory, University of Cambridge, Trumpington St, Cambridge, CB21PZ, United Kingdom",
+          "Max Planck Institute for Polymer Research, Ackermannweg 10, Mainz, 55128, Germany",
+          "Department of Materials Science and Engineering, University of Toronto, 184 College Street, Toronto, M5S 3E4, ON, Canada"
+        ],
+        "url": "https://arxiv.org/html/2605.09394v1",
+        "source": "arXiv HTML 作者栏"
+      },
+      "gnn_track": "potential",
+      "gnn_signals": [],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-22",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用 MACE 模型，通过微调不同催化数据集（如金属、金属氧化物）进行跨学习，评估模型在训练域外反应势垒预测中的表现。DFT 计算采用 Quantum Espresso，BEEF-vdW 泛函，平面波和电荷密度截止分别为 500 eV 和 5000 eV，k 点网格密度 50 k-points/Å，真空层至少 12 Å，自旋极化计算过渡金属体系。反应能量和 NEB 计算中，结构优化至原子受力小于 5 meV/Å。",
+        "transfer": "假设跨学习（如金属催化剂训练数据中的键断裂事件可提升金属氧化物 OER 步骤性能，反之亦然）可迁移至小规模复验，建议对照金属与金属氧化物催化剂数据集，指标为吸附能 MAE、NEB 成功率及 ∆Ea 与 DFT 差值。",
+        "validation": "变量：模型微调数据集类型（金属/金属氧化物）；基线：未微调的通用模型（如 UMA、Batatia 等模型）；指标：吸附能 MAE（如 S24、OC20 基准）、NEB 成功率（如 CatTSunami 的 56%/86%）、∆Ea 与 DFT 差值（目标 ≤0.1 eV）。",
+        "limits": "MLIP 性能依赖数据可用性与质量，通用性受限；小规模复验需注意数据集规模与多样性，可能影响跨学习效果；DFT 计算参数（如泛函、截止能）可能引入偏差。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://arxiv.org/pdf/2605.09394#page=3"
+          },
+          {
+            "label": "原文 PDF 第 4 页",
+            "url": "https://arxiv.org/pdf/2605.09394#page=4"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      },
+      "archive": {
+        "archived": "2026-12-11",
+        "authors": "Nima Karimitari; Jacob Clary; Derek Vigil-Fowler; Ravishankar Sundararaman; Gábor Csányi; Christopher Sutton",
+        "changes": "None",
+        "license": "CC BY 4.0",
+        "license_source": "https://arxiv.org/html/2605.09394v1",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "name": "arxiv-2605.09394v1.pdf",
+        "original_pdf": "https://arxiv.org/pdf/2605.09394v1",
+        "sha256": "9cc4eacd0f64f89c2d0e6d3b0a3a8fdd03d1a63679da07a824da34a8334cdef6",
+        "size": 5319917,
+        "source": "https://arxiv.org/html/2605.09394v1",
+        "title": "Systematic Fine-Tuning of MACE Interatomic Potentials for Catalysis",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2605.09394v1.pdf"
+      }
+    }
+  ]
+}
