@@ -1,0 +1,268 @@
+{
+  "day": "2026-12-24",
+  "cards": [
+    {
+      "id": "ax-2612.24245",
+      "zh": "用于重元素吸附的机器学习原子间势：以石墨烯上的Hg为迈向超重元素的第一步",
+      "title": "Machine-Learning Interatomic Potentials for Heavy-Element Adsorption: Hg on Graphene as a First Step Toward Superheavy Elements",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "跨域基准",
+      "role": "精读",
+      "authors": "Shiladitya Karmakar; Miroslav Iliaš; Dipayan Sen",
+      "place": "2.1.\n\nMethods（PDF 第 3 页）",
+      "kind": "自动定位 · 待校读",
+      "fact": "阅读原文摘要与下方段落，确认这一方法的设置及对照。",
+      "transfer": "借用任务定义或切分方式建立表面 MLIP 对照。",
+      "caveat": "按体系报告能量、力、势垒及推理耗时，留存坏样本。",
+      "experiment": "固定现有势和另一个公开势，在按吸附物与路径成组的 DFT 留出集对比。",
+      "decision": "先在当前的表面体系做分组留出验证，再决定是否增加计算。",
+      "discovered": "2026-12-17",
+      "published": "2026-12-15",
+      "date_label": "arXiv 首次发布",
+      "updated": "2026-12-15",
+      "version": "2612.24245v1",
+      "arxiv_published": "2026-12-15",
+      "arxiv_updated": "2026-12-15",
+      "related": [
+        "oc20",
+        "hetcat"
+      ],
+      "doi": "",
+      "zh_source": "GLM",
+      "url": "https://arxiv.org/abs/2612.24245",
+      "pdf": "https://arxiv.org/pdf/2612.24245v1",
+      "evidence": "https://arxiv.org/pdf/2612.24245v1#page=3",
+      "date_url": "https://arxiv.org/abs/2612.24245",
+      "arxiv": "2612.24245",
+      "topics": [
+        "原子势与等变图网络",
+        "反应路径与催化",
+        "数据集与基准",
+        "GNN · 原子间势"
+      ],
+      "relevance": {
+        "value": 9,
+        "reasons": [
+          "涉及催化表面、吸附或异相催化",
+          "有可对照的原子势架构或可迁移图方法",
+          "包含可查的基准、验证或实验线索"
+        ],
+        "basis": "题名、摘要和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "Department of Chemistry, School of Sciences and Humanities, SR University, Ananthasagar, Hasanparthy, Warangal, Telangana 506371, India",
+          "Bogoliubov Laboratory of Theoretical Physics, Joint Institute for Nuclear Research, Joliot-Curie 6, Dubna, Moscow Oblast 141980, Russia"
+        ],
+        "url": "https://arxiv.org/pdf/2612.24245v1#page=1",
+        "source": "原文 PDF 作者栏核对"
+      },
+      "gnn_track": "potential",
+      "gnn_signals": [],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-17",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用DFT（PBE+D4）计算Hg在石墨烯上的吸附，生成包含81帧能量和力的数据集，基于此训练七种MLIP架构。评估时通过弛豫Hg在hollow和far位点，比较吸附能（E_ads）和平衡距离（d_eq）与DFT结果。",
+        "transfer": "为解决MLIP在超重元素（SHEs）上的局限性，建议在训练数据中增加沿脱附坐标的构型。",
+        "validation": "验证方案：变量为MLIP架构；基线为DFT（PBE+D4）计算结果；指标为Hg在hollow和far位点的吸附能（E_ads）和平衡距离（d_eq）。",
+        "limits": "当前方法忽略自旋轨道耦合（SOC），对Hg适用，但对超重同系物不适用；未考虑有限温度效应、表面扩散及缺陷/非晶表面。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://arxiv.org/pdf/2612.24245v1#page=3"
+          },
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2612.24245v1#page=2"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      },
+      "archive": {
+        "archived": "2026-12-17",
+        "authors": "Shiladitya Karmakar; Miroslav Iliaš; Dipayan Sen",
+        "changes": "None",
+        "license": "CC BY 4.0",
+        "license_source": "https://arxiv.org/html/2612.24245v1",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "name": "arxiv-2612.24245v1.pdf",
+        "original_pdf": "https://arxiv.org/pdf/2612.24245v1",
+        "sha256": "7e097e994c49bfe890f50e9acdbd8b7f372e78473f4a01acec7d1875dfef6050",
+        "size": 1650092,
+        "source": "https://arxiv.org/html/2612.24245v1",
+        "title": "Machine-Learning Interatomic Potentials for Heavy-Element Adsorption: Hg on Graphene as a First Step Toward Superheavy Elements",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2612.24245v1.pdf"
+      }
+    },
+    {
+      "id": "risk",
+      "zh": "面向推荐系统的风险控制",
+      "title": "Risk Control for Recommendation Systems",
+      "venue": "其他",
+      "year": 2023,
+      "track": "正式发表",
+      "tag": "风险校准",
+      "role": "跨领域",
+      "authors": "Anastasios N. Angelopoulos; Stephen Bates; Michael I. Jordan; Jitendra Malik",
+      "place": "算法 1（PDF 第 6 页）",
+      "kind": "已校读",
+      "fact": "作者用 Learn then Test 对候选推荐策略的风险进行校准。",
+      "transfer": "借用独立校准与风险测试的流程，把高不确定性整条路径转给 DFT。",
+      "caveat": "同一条路径的相邻 NEB 图像高度相关，新表面分布漂移会削弱校准所需的可比性。",
+      "experiment": "冻结现有势和候选阈值。在路径级留出集用模型间最大势垒分歧排序。独立划分校准和测试路径，和固定阈值、随机回退比较同一 DFT 预算下的超容差路径比例和覆盖率。",
+      "decision": "样本少时只报告计数及区间。只有跨吸附物复测后仍节省 DFT、误差可控，才扩大范围。",
+      "discovered": "",
+      "published": "2023-08-17",
+      "date_label": "PMLR 论文集上线",
+      "related": [
+        "hetcat",
+        "oc20"
+      ],
+      "url": "https://proceedings.mlr.press/v204/angelopoulos23a.html",
+      "pdf": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf",
+      "evidence": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf#page=6",
+      "date_url": "https://proceedings.mlr.press/v204/",
+      "arxiv": "",
+      "topics": [
+        "主动学习与不确定性"
+      ],
+      "relevance": {
+        "value": 3,
+        "reasons": [
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "University of California, Berkeley"
+        ],
+        "url": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf#page=1",
+        "source": "原文 PDF 作者栏核对"
+      },
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-16",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用Learn then Test方法校准候选推荐策略的风险。输入校准数据、风险水平α、误差率δ、基础预测器πb和步长dλ，输出用于计算风险控制预测集(RCPS)的参数bλ。通过迭代调整λ，利用Hoeffding不等式等集中不等式检验FDR(Tλ)≤α的假设，当FDP估计值超过α时停止迭代并回溯一步确定参数。",
+        "transfer": "迁移建议为将该方法应用于其他需要风险控制的推荐场景，如电商商品推荐、内容推荐等，通过调整m参数（如设置m为K的20%）适应不同业务需求。",
+        "validation": "验证方案：变量为推荐策略参数λ，基线为既有参考数据中的FDR控制水平α，指标为FDP(Tλ(Xi),Yi)的均值及置信区间。使用独立同分布的校准数据，通过Hoeffding不等式计算P(FDR(Tλb)>α)是否≤α，验证风险控制效果。",
+        "limits": "限制包括：依赖独立同分布的校准数据假设，当数据分布变化时可能失效；FDP计算需预设参数m，m的选择影响结果；基础预测器πb的准确性直接影响最终推荐集质量，若πb本身偏差大则方法效果受限。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 6 页",
+            "url": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf#page=6"
+          },
+          {
+            "label": "原文 PDF 第 5 页",
+            "url": "https://proceedings.mlr.press/v204/angelopoulos23a/angelopoulos23a.pdf#page=5"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "unranked"
+      }
+    },
+    {
+      "id": "ax-2610.00794",
+      "zh": "评估用于SrTiO$_3$缺陷能量学的长程机器学习原子间势",
+      "title": "Assessment of Long-Range Machine Learning Interatomic Potentials for Defect Energetics in SrTiO$_3$",
+      "venue": "arXiv",
+      "year": 2026,
+      "track": "预印本",
+      "tag": "过渡态搜索",
+      "role": "精读",
+      "authors": "Yee Chit Wong; Marcel F. Langer; Reinhard J. Maurer; Nicholas D. M. Hine",
+      "place": "III Method",
+      "kind": "自动定位 · 待校读",
+      "fact": "阅读原文摘要与下方段落，确认这一方法的设置及对照。",
+      "transfer": "把方法用作现有 DFT 路径计算的候选结构生成器。",
+      "caveat": "核验驻点身份及反应方向，统计 DFT 力调用和势垒差。",
+      "experiment": "指定两条已收敛的 DFT 路径，比较原流程和新方法提议加 DFT 精修，固定端点和收敛准则。",
+      "decision": "先在当前的表面体系做分组留出验证，再决定是否增加计算。",
+      "discovered": "2026-12-24",
+      "published": "2026-09-30",
+      "date_label": "arXiv 首次发布",
+      "updated": "2026-12-22",
+      "version": "2610.00794v2",
+      "arxiv_published": "2026-09-30",
+      "arxiv_updated": "2026-12-22",
+      "related": [
+        "ts",
+        "hetcat"
+      ],
+      "doi": "",
+      "zh_source": "GLM",
+      "url": "https://arxiv.org/abs/2610.00794",
+      "pdf": "https://arxiv.org/pdf/2610.00794v2",
+      "evidence": "https://arxiv.org/html/2610.00794v2#S3",
+      "date_url": "https://arxiv.org/abs/2610.00794",
+      "arxiv": "2610.00794",
+      "topics": [
+        "多尺度模拟与自由能",
+        "原子势与等变图网络",
+        "反应路径与催化",
+        "数据集与基准",
+        "GNN · 原子间势"
+      ],
+      "relevance": {
+        "value": 9,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "有可对照的原子势架构或可迁移图方法",
+          "触及力误差、势垒、能量一致性或留出泛化等指标"
+        ],
+        "basis": "题名、摘要和主题"
+      },
+      "affiliation": {
+        "status": "institutions",
+        "corresponding": [],
+        "institutions": [
+          "Department of Physics, University of Warwick, Coventry, CV4 7AL, UK",
+          "Laboratory of Computational Science and Modeling, École Polytechnique Fédérale de Lausanne, 1015 Lausanne, Switzerland",
+          "University of Vienna, Faculty of Physics, Kolingasse 14–16, 1090 Vienna, Austria",
+          "Institute of Physical Chemistry, Georg-August University, Göttingen 37077, Germany",
+          "Max-Planck-Institute for Multidisciplinary Sciences, Göttingen 37077, Germany"
+        ],
+        "url": "https://arxiv.org/html/2610.00794v2",
+        "source": "arXiv HTML 作者栏"
+      },
+      "gnn_track": "potential",
+      "gnn_signals": [
+        "远程消息与图重连"
+      ],
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-24",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用MACE-POLAR模型，该模型在MACE架构基础上增加显式原子多极子，通过短程消息传递后进行电荷平衡步骤，再通过傅里叶级数计算电荷密度的倒易空间求和得到静电能，采用Ewald求和评估周期性图像的收敛性。",
+        "transfer": "迁移建议为将该方法应用于其他氧化物材料的缺陷能学分析，以SrTiO3为原型，测试长程静电作用在缺陷-缺陷相互作用中的表现，关注超胞尺寸、形状及缺陷间距对能量的影响。",
+        "validation": "验证方案为以既有参考数据为基线，设置变量为超胞尺寸和形状，指标为缺陷形成能，通过对比不同超胞下模型预测值与参考数据的差异，评估模型在长程静电作用下的性能。",
+        "limits": "限制为模型主要在分子系统、孤立或周期性体系及块体晶体结构上验证，对带电缺陷在离子晶体中的表现测试不足，需更多长程基准测试，且未考虑外部电场的影响。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2610.00794v2#page=2"
+          },
+          {
+            "label": "原文 PDF 第 4 页",
+            "url": "https://arxiv.org/pdf/2610.00794v2#page=4"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "preprint"
+      }
+    }
+  ]
+}
