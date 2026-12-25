@@ -1,0 +1,341 @@
+{
+  "day": "2026-12-25",
+  "cards": [
+    {
+      "id": "bsct",
+      "zh": "从评估到设计：用势能面平滑性改进原子势",
+      "title": "From Evaluation to Design: Using Potential Energy Surface Smoothness Metrics to Guide ML Interatomic Potential Architectures",
+      "venue": "ICML",
+      "year": 2026,
+      "track": "主会",
+      "tag": "势能面诊断",
+      "role": "精读",
+      "authors": "Ryan Liu, Eric Qu, Tobias Kreiman, Samuel M Blau, Aditi S. Krishnapriyan",
+      "place": "§3、图 1",
+      "kind": "已校读",
+      "fact": "论文以受控键长扫描暴露静态能量与力误差可能掩盖的势能面不连续、伪极小值及异常力。",
+      "transfer": "借用一维扫描诊断，判断你的势在成键、断键或邻居变化附近是否出现伪峰。",
+      "caveat": "原文的键长扫描和 MD 证据无法直接给出周期表面上的反应势垒误差。",
+      "experiment": "冻结现有 MLIP。选两条完全留出的 NEB 路径，在最高能量图像附近沿反应键取 7–11 个插值构型，画能量及投影力曲线。先与路径既有 DFT 图像比较，只在可疑点补 2–3 个 DFT 单点。记录伪极值、势垒误差与推理耗时。",
+      "decision": "若异常只在邻居变化时出现，再以相同截断半径比较平滑包络；若没有重复出现的异常，保留现有势并记录。",
+      "discovered": "",
+      "published": "2026-09-29",
+      "date_label": "PMLR 论文集上线",
+      "version": "2602.04861v2",
+      "arxiv_published": "2026-02-04",
+      "arxiv_updated": "2026-05-29",
+      "related": [
+        "hetcat",
+        "mace"
+      ],
+      "url": "https://proceedings.mlr.press/v306/liu26df.html",
+      "pdf": "https://arxiv.org/pdf/2602.04861",
+      "evidence": "https://arxiv.org/html/2602.04861v2#S3",
+      "date_url": "https://proceedings.mlr.press/v306/",
+      "arxiv": "2602.04861",
+      "topics": [
+        "原子势与等变图网络",
+        "数据集与基准"
+      ],
+      "relevance": {
+        "value": 7,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "可作为原子势训练或评测的对照",
+          "触及力误差、势垒、能量一致性或留出泛化等指标"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "confirmed",
+        "corresponding": [
+          {
+            "name": "Ryan Liu",
+            "institutions": [
+              "California Institute of Technology",
+              "University of California, Berkeley"
+            ]
+          },
+          {
+            "name": "Aditi S. Krishnapriyan",
+            "institutions": [
+              "University of California, Berkeley"
+            ]
+          }
+        ],
+        "institutions": [],
+        "url": "https://arxiv.org/html/2602.04861v2",
+        "source": "arXiv v2 作者栏"
+      },
+      "updates": [
+        {
+          "day": "2026-09-29",
+          "labels": [
+            "来源上线"
+          ]
+        }
+      ],
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-11",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "使用受控键长扫描（Bond Smoothness and Characterization Test, BSCT）作为低成本的势能面（PES）平滑度指标，定义力平滑度偏差（FSD）以关联分子动力学（MD）稳定性，作为物理可靠性的早期指示。通过键长扫描暴露静态能量与力误差可能掩盖的PES不连续、伪极小值及异常力，并作为“循环内”诊断工具指导模型架构设计。",
+        "transfer": "迁移建议为将BSCT作为验证指标和架构设计指南，通过针对性修改（如可微分k近邻（Diff-kNN）算法、可控高斯展宽、温度控制注意力）系统提升模型物理合理性，适用于评估和开发机器学习原子间势（MLIP）。",
+        "validation": "验证方案以BSCT为指标，基线为标准MLIP基准（如OMol25排行榜），变量为模型设计选择（如Diff-kNN、高斯展宽、注意力机制），指标为FSD与MD稳定性关联性，优先使用既有参考数据（如DFT参考PES、OMol25排行榜）。",
+        "limits": "限制包括BSCT作为1D探针，可能无法完全覆盖高维PES的复杂性；标准kNN算法的非可微分性需通过Diff-kNN解决，但可能引入额外计算开销；模型改进需针对性修改，可能不适用于所有MLIP架构。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2602.04861#page=2"
+          },
+          {
+            "label": "原文 PDF 第 5 页",
+            "url": "https://arxiv.org/pdf/2602.04861#page=5"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "ranked",
+        "grade": "A",
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      },
+      "archive": {
+        "archived": "2026-12-11",
+        "authors": "Ryan Liu; Eric Qu; Tobias Kreiman; Samuel M Blau; Aditi S. Krishnapriyan",
+        "changes": "None",
+        "license": "CC BY 4.0",
+        "license_source": "https://proceedings.mlr.press/pmlr-license-agreement.html",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "name": "pmlr-v306-liu26df.pdf",
+        "original_pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/liu26df/liu26df.pdf",
+        "sha256": "b31ea149a59d3c1b292fbd339cb874301dc45cdf3ee86d893bf9cbbf5ab6121b",
+        "size": 6411387,
+        "source": "https://proceedings.mlr.press/v306/liu26df.html",
+        "title": "From Evaluation to Design: Using Potential Energy Surface Smoothness Metrics to Guide ML Interatomic Potential Architectures",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/pmlr-v306-liu26df.pdf"
+      }
+    },
+    {
+      "id": "skmd",
+      "zh": "Stein 核分子动力学用于原子势主动学习",
+      "title": "Stein Kernelized Molecular Dynamics for Active Learning of Interatomic Potentials",
+      "venue": "NeurIPS",
+      "year": 2026,
+      "track": "会议程序 · 轨道待核实",
+      "tag": "风险校准",
+      "role": "跨领域",
+      "authors": "Joanna Zou; Fraser Birks; Dallas Foster; Youssef Marzouk",
+      "place": "§5.2、图 3 和补充材料 B.2",
+      "kind": "已校读",
+      "fact": "论文结合 Stein 粒子方法与分子动力学采样，对丙氨酸二肽做了 MACE 主动微调，并与普通和升温 MD 比较。",
+      "transfer": "借用去冗余候选选择，在相同 DFT 次数下增加对反应坐标中段构型的覆盖。",
+      "caveat": "表面扩胞、固定层和周期镜像都会影响核距离。分子基准也无法回答加入高能结构是否改善表面反应势垒。",
+      "experiment": "先用现成轨迹做离线试验。用反应键长与局域距离定义候选距离，从训练组挑相同数量的多样样本和等间隔样本。用各自子集微调同一基础势，并在两条完整留出路径比较力与势垒。",
+      "decision": "若多样采样收益超过重采样方差，再投入生成新轨迹。",
+      "discovered": "",
+      "version": "2606.04100v2",
+      "arxiv_published": "2026-06-02",
+      "arxiv_updated": "2026-11-17",
+      "related": [
+        "risk",
+        "fine"
+      ],
+      "url": "https://neurips.cc/virtual/2026/poster/152842",
+      "pdf": "https://arxiv.org/pdf/2606.04100",
+      "evidence": "https://arxiv.org/html/2606.04100v1#S5.SS2",
+      "date_url": "",
+      "arxiv": "2606.04100",
+      "topics": [
+        "多尺度模拟与自由能",
+        "增强采样",
+        "原子势与等变图网络",
+        "主动学习与不确定性"
+      ],
+      "relevance": {
+        "value": 6,
+        "reasons": [
+          "直接研究原子势、原子力或势能面",
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "confirmed",
+        "corresponding": [
+          {
+            "name": "Joanna Zou",
+            "institutions": [
+              "Center for Computational Science & Engineering, Schwarzman College of Computing, MIT"
+            ],
+            "evidence": [
+              "署名中的通讯脚注将 Joanna Zou 标为联系人"
+            ],
+            "pages": [
+              1
+            ]
+          }
+        ],
+        "institutions": [],
+        "url": "https://arxiv.org/pdf/2606.04100v2#page=1",
+        "source": "arXiv v2 PDF 作者栏与通讯脚注"
+      },
+      "updates": [],
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-11",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "结合 Stein 粒子方法与分子动力学采样，提出 Stein kernelized molecular dynamics (SKMD) 方法，用于主动学习分子间势能。对丙氨酸二肽进行 MACE 主动微调，并与普通分子动力学（MD）和升温 MD 比较。",
+        "transfer": "迁移建议：将 SKMD 方法应用于其他分子体系（如更复杂的有机分子或材料体系），结合不同机器学习势能模型（如 NequIP、Allegro）进行主动学习，探索其在不同体系中的适用性。",
+        "validation": "验证方案：变量为分子动力学采样方法（SKMD、普通 MD、升温 MD）；基线为普通 MD 和升温 MD；指标为模型在测试集上的势能和力预测误差（如均方误差）。使用丙氨酸二肽的既有参考数据（如 DFT 计算结果）作为验证依据。",
+        "limits": "限制：当前研究仅针对丙氨酸二肽体系，未验证 SKMD 在更复杂体系（如蛋白质、材料）中的有效性；未明确 SKMD 计算效率与普通 MD 的对比；未讨论 SKMD 对不同机器学习势能模型的普适性。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 2 页",
+            "url": "https://arxiv.org/pdf/2606.04100#page=2"
+          },
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://arxiv.org/pdf/2606.04100#page=3"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "venue",
+        "grade": "A",
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      },
+      "archive": {
+        "archived": "2026-12-11",
+        "authors": "Joanna Zou; Fraser Birks; Dallas Foster; Youssef Marzouk",
+        "changes": "None",
+        "license": "CC BY 4.0",
+        "license_source": "https://arxiv.org/html/2606.04100v2",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "name": "arxiv-2606.04100v2.pdf",
+        "original_pdf": "https://arxiv.org/pdf/2606.04100v2",
+        "sha256": "5678e10a4591abb8f40b35a23e9ee0bf17c7f1ead4aa41fc9ddf63e46439dac9",
+        "size": 7399701,
+        "source": "https://arxiv.org/html/2606.04100v2",
+        "title": "Stein Kernelized Molecular Dynamics for Active Learning of Interatomic Potentials",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2606.04100v2.pdf"
+      }
+    },
+    {
+      "id": "diffcsp",
+      "zh": "DiffCSP：用联合等变扩散生成周期晶体",
+      "title": "Crystal Structure Prediction by Joint Equivariant Diffusion",
+      "venue": "NeurIPS",
+      "year": 2023,
+      "track": "主会",
+      "tag": "生成式扩散",
+      "role": "观察",
+      "authors": "Rui Jiao; Wenbing Huang; Peijia Lin; Jiaqi Han; Pin Chen; Yutong Lu; Yang Liu",
+      "place": "§3.2、图 2（PDF 第 4 页）",
+      "kind": "已校读",
+      "fact": "模型在给定组成时联合生成晶格与分数坐标，并利用周期等变去噪处理晶体对称性。",
+      "transfer": "借鉴分数坐标与周期等变表示，尝试把生成器限制为只提出已知 slab 上的吸附构型。",
+      "caveat": "晶体结构生成和固定 slab 上的吸附物布置涉及不同的约束，生成构型需要弛豫和去重。",
+      "experiment": "选一个吸附物和两个固定表面，每个表面生成 20 个候选，与 20 个随机位点和朝向对照。两组用同一 MLIP 弛豫并按周期对称性去重。比较有效构型比例、DFT 已知位点覆盖及每个有效构型的耗时。",
+      "decision": "若生成法提高了低能位点覆盖，对两组各取 2 个未覆盖的候选做 DFT 单点核实。",
+      "discovered": "",
+      "version": "2309.04475v2",
+      "arxiv_published": "2023-07-30",
+      "arxiv_updated": "2024-03-07",
+      "related": [
+        "adsnet",
+        "egnn"
+      ],
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/38b787fc530d0b31825827e2cc306656-Abstract.html",
+      "pdf": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf",
+      "evidence": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf#page=4",
+      "date_url": "",
+      "arxiv": "2309.04475",
+      "topics": [
+        "生成式扩散",
+        "材料与分子逆向设计"
+      ],
+      "relevance": {
+        "value": 5,
+        "reasons": [
+          "研究材料、分子或化学体系",
+          "涉及相关的采样、生成、反应路径或不确定性方法"
+        ],
+        "basis": "题名和主题"
+      },
+      "affiliation": {
+        "status": "confirmed",
+        "corresponding": [
+          {
+            "name": "Wenbing Huang",
+            "institutions": [
+              "Gaoling School of Artificial Intelligence, Renmin University of China",
+              "Beijing Key Laboratory of Big Data Management and Analysis Methods"
+            ],
+            "pages": [
+              1
+            ]
+          },
+          {
+            "name": "Yang Liu",
+            "institutions": [
+              "Dept. of Comp. Sci. & Tech., Institute for AI, Tsinghua University",
+              "Institute for AIR, Tsinghua University"
+            ],
+            "pages": [
+              1
+            ]
+          }
+        ],
+        "institutions": [],
+        "url": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf#page=1",
+        "source": "NeurIPS 正式论文第 1 页作者编号与通讯脚注"
+      },
+      "updates": [],
+      "gnn_track": "",
+      "ai": {
+        "model": "glm-4.6v",
+        "date": "2026-12-11",
+        "basis": "原文 PDF 摘录与站内阅读定位",
+        "method": "模型在给定组成时联合生成晶格与分数坐标，利用周期等变去噪处理晶体对称性，通过引入傅里叶变换实现分数坐标的周期不变性，以等变图神经网络为骨干结构，结合扩散模型的正向加噪与反向去噪过程生成晶体结构。",
+        "transfer": "迁移建议为将周期等变扩散模型应用于其他周期性材料（如二维材料、准晶）的结构预测，通过调整分数坐标的周期性处理方式适配不同维度或对称性体系。",
+        "validation": "验证方案：变量为不同组成的晶体（如二元、三元化合物），基线为既有晶体结构数据库（如Materials Project）中的已知结构，指标为生成结构的晶格参数与分数坐标与基线数据的均方根误差（RMSE）。",
+        "limits": "限制为模型依赖分数坐标的周期性假设，对非周期性或复杂对称性（如螺旋对称）材料的适应性有限；生成过程需迭代去噪，计算效率较低，难以处理大规模晶体结构。",
+        "sources": [
+          {
+            "label": "原文 PDF 第 4 页",
+            "url": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf#page=4"
+          },
+          {
+            "label": "原文 PDF 第 3 页",
+            "url": "https://proceedings.neurips.cc/paper_files/paper/2023/file/38b787fc530d0b31825827e2cc306656-Paper-Conference.pdf#page=3"
+          }
+        ]
+      },
+      "ccf": {
+        "status": "ranked",
+        "grade": "A",
+        "edition": "CCF 2026 第七版",
+        "url": "https://kyc.lsu.edu.cn/_upload/article/files/20/77/2cbaa3754eb9aff9ed74cafed8ff/23a8de02-594c-445f-b084-69b0193c05b3.pdf#page=57"
+      },
+      "archive": {
+        "archived": "2026-12-11",
+        "authors": "Rui Jiao; Wenbing Huang; Peijia Lin; Jiaqi Han; Pin Chen; Yutong Lu; Yang Liu",
+        "changes": "None",
+        "license": "CC BY-SA 4.0",
+        "license_source": "https://arxiv.org/html/2309.04475v2",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "name": "arxiv-2309.04475v2.pdf",
+        "original_pdf": "https://arxiv.org/pdf/2309.04475v2",
+        "sha256": "a468f3e7b82c3654bba025bbe2c1a32e87bc5584578ab9fb2bb3afdd2daec5af",
+        "size": 6970546,
+        "source": "https://arxiv.org/html/2309.04475v2",
+        "title": "Crystal Structure Prediction by Joint Equivariant Diffusion",
+        "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/arxiv-2309.04475v2.pdf"
+      }
+    }
+  ]
+}
