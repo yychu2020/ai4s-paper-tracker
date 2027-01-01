@@ -256,6 +256,7 @@
   "groundingllmsinscientificdiscoveryviaembodiedactions": "通过具身行动将大语言模型锚定在科学发现中",
   "groundingstructureinlanguageenrichingsymbolicrepresentationsformolecularreasoning": "在语言中构建结构：为分子推理丰富符号表示",
   "harmonizedconeforfeasibleandnonconflictdirectionsintrainingphysicsinformedneuralnetworks": "用于训练物理信息神经网络的可行且无冲突方向的协调锥",
+  "hessianinformedconformationaugmentationforpotentialenergysurfacecurvatureinmachinelearninginteratomicpotentials": "机器学习原子间势能中的势能面曲率的海森信息构象增强",
   "hgnetscalablefoundationmodelforautomatedknowledgegraphgenerationfromscientificliterature": "HGNet：用于从科学文献自动生成知识图谱的可扩展基础模型",
   "hierarchicalmultiscalegraphneuralnetworksscalableheterophilouslearningwithoversmoothingandoversquashingmitigation": "分层多尺度图神经网络：可扩展的异质学习，缓解过平滑与过挤压",
   "hierarchicalstructurepropertyalignmentfordataefficientmoleculargenerationandediting": "用于数据高效分子生成与编辑的分层结构与属性对齐",
