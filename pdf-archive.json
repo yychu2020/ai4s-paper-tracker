@@ -3704,6 +3704,36 @@
     "title": "Language models infer atomic structures from multimodal characterization data",
     "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2027/arxiv-2612.49797v1.pdf"
   },
+  "arxiv-2612.50460v1": {
+    "archived": "2027-01-02",
+    "authors": "Jianjun Hu",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://arxiv.org/html/2612.50460v1",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "arxiv-2612.50460v1.pdf",
+    "original_pdf": "https://arxiv.org/pdf/2612.50460v1",
+    "sha256": "118b982bb250e15c5df7fe3d6ba04548cae1d66d6668ef58d51c1bcfc21d07ed",
+    "size": 556056,
+    "source": "https://arxiv.org/html/2612.50460v1",
+    "title": "Machine Learning for Materials Property Prediction: A Critical Survey",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2027/arxiv-2612.50460v1.pdf"
+  },
+  "arxiv-2612.51200v1": {
+    "archived": "2027-01-02",
+    "authors": "Kamil Iwanowski; Michele Simoncelli",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://arxiv.org/html/2612.51200v1",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "arxiv-2612.51200v1.pdf",
+    "original_pdf": "https://arxiv.org/pdf/2612.51200v1",
+    "sha256": "4f52a1d70ed9895d37ee2610370dad0a8f4d608bf62fa8d85fd4d60bff1aff22",
+    "size": 12178849,
+    "source": "https://arxiv.org/html/2612.51200v1",
+    "title": "A generative algorithm for atomically heterogeneous materials",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2027/arxiv-2612.51200v1.pdf"
+  },
   "pmlr-v300-cherian26a": {
     "archived": "2026-12-11",
     "authors": "Anoop Cherian; Radu Corcodel; Siddarth Jain; Diego Romeres",
@@ -3748,6 +3778,36 @@
     "source": "https://proceedings.mlr.press/v300/nagda26a.html",
     "title": "SetPINNs: Set-based Physics-informed Neural Networks",
     "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2026/pmlr-v300-nagda26a.pdf"
+  },
+  "pmlr-v306-barcelo26a": {
+    "archived": "2027-01-02",
+    "authors": "Pablo Barcelo; Fabian Jogl; Alexander Kozachinskiy; Matthias Lanzinger; Stefan Neumann; Cristobal Rojas",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://proceedings.mlr.press/pmlr-license-agreement.html",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "pmlr-v306-barcelo26a.pdf",
+    "original_pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/barcelo26a/barcelo26a.pdf",
+    "sha256": "4a1ca6a18636f5c7069901d744ba2fd433fa3e3dfdbd10190b70674968fa045b",
+    "size": 564842,
+    "source": "https://proceedings.mlr.press/v306/barcelo26a.html",
+    "title": "Message Passing on the Edge: Towards Scalable and Expressive GNNs",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2027/pmlr-v306-barcelo26a.pdf"
+  },
+  "pmlr-v306-bazzi26a": {
+    "archived": "2027-01-02",
+    "authors": "Amir Bazzi; Ramy Nemer; Alves José; Elie Hachem",
+    "changes": "None",
+    "license": "CC BY 4.0",
+    "license_source": "https://proceedings.mlr.press/pmlr-license-agreement.html",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "pmlr-v306-bazzi26a.pdf",
+    "original_pdf": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/bazzi26a/bazzi26a.pdf",
+    "sha256": "2d55e0537ce79d919a40394ca4f6160989cdee47db0ef014bb95df01e69910ba",
+    "size": 1278425,
+    "source": "https://proceedings.mlr.press/v306/bazzi26a.html",
+    "title": "Physics-Informed Coarsening for Multigrid Graph Neural Surrogates",
+    "url": "https://github.com/yychu2020/ai4s-paper-tracker/releases/download/ai4s-open-pdfs-2027/pmlr-v306-bazzi26a.pdf"
   },
   "pmlr-v306-choi26d": {
     "archived": "2026-12-28",
